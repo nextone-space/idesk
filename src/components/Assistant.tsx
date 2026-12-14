@@ -1,12 +1,14 @@
-// Assistant drawer: slides over the page from the right (does not push the layout).
+// Assistant drawer: floats over the page on the right, or docks to the right edge as a full-height
+// sidebar that narrows the desk (setting desk.assistantDock; wide screens only).
 // Chat by text or voice; link messages get a preview card with action buttons; answers to voice
 // messages can be read aloud ("Nghe trả lời") when the speaker switch is on.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDesk } from '../store';
+import { useDesk, canAssistant } from '../store';
 import type { Message } from '../types';
 import { SHORTCUT_LOOK } from '../shared/links.js';
-import { IChat, IClose, IMic, IMute, IArrowR, ISpeaker, IStop, ISliders, IPen } from './icons';
+import { IChat, IClose, IMic, IMute, IArrowR, ISpeaker, IStop, ISliders, IPen, IDock } from './icons';
 import { t, tx } from '@ui/i18n';
+import { useCanDock } from '../usePhone';
 import { startWebSpeech, speak, type VoiceSession } from '../voice/recorder';
 
 const ACTION_LABEL: Record<string, string> = { task: tx('Gắn vào việc đang làm'), note: tx('Lưu thành ghi chú'), shortcut: tx('Lưu vào Lối tắt') };
@@ -140,6 +142,13 @@ function Bubble({ m, speakOn, speakingId, onListen }: { m: Message; speakOn: boo
   );
 }
 
+/** Is the assistant taking up the right edge of the screen now (open, docked, and the screen is wide enough)? */
+export function useDocked(): boolean {
+  const { state, assistant } = useDesk();
+  const canDock = useCanDock();
+  return canDock && assistant.open && canAssistant(state) && String(state?.settings['desk.assistantDock'] ?? '0') === '1';
+}
+
 /** The drawer itself; rendered once by App, opened from the header buttons of every mode. */
 export function AssistantDrawer() {
   const { state, act, assistant, setAssistantOpen, go, toast } = useDesk();
@@ -148,6 +157,17 @@ export function AssistantDrawer() {
   const lastSignal = useRef(assistant.voiceSignal);
   const lastCount = useRef(state?.messages.length ?? 0);
   const speakOn = String(state?.settings['desk.speak'] ?? '1') !== '0';
+
+  const canDock = useCanDock();
+  const docked = useDocked();
+
+  // The desk makes room for the docked panel (styles.css, .assistant-docked).
+  useEffect(() => {
+    if (!docked) return;
+    const root = document.documentElement;
+    root.classList.add('assistant-docked');
+    return () => root.classList.remove('assistant-docked');
+  }, [docked]);
 
   const voice = useVoice(useCallback((text: string, dur: string) => { act.chat(text, dur); }, [act]));
 
@@ -174,10 +194,10 @@ export function AssistantDrawer() {
 
   useEffect(() => {
     if (!assistant.open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (voice.listening) voice.cancel(); else setAssistantOpen(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (voice.listening) voice.cancel(); else if (!docked) setAssistantOpen(false); } };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [assistant.open, voice, setAssistantOpen]);
+  }, [assistant.open, voice, setAssistantOpen, docked]);
 
   if (!assistant.open || !state) return null;
 
@@ -193,24 +213,29 @@ export function AssistantDrawer() {
   const llmLine = llm.ready ? `${llm.label || llm.backend}${llm.model ? ' · ' + llm.model : ''} · ${t('key của bạn')}` : null;
 
   return (
-    <aside aria-label={t('Trợ lý')} className="assistant-drawer" style={{ position: 'fixed', top: 76, right: 24, bottom: 24, width: 380, maxWidth: 'calc(100vw - 48px)', zIndex: 1000, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#fff', border: '1px solid var(--line)', borderRadius: 20, boxShadow: '0 24px 64px rgba(20,18,12,.22)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 10px 12px 16px', borderBottom: '1px solid var(--line-2)' }}>
-        <span style={{ width: 34, height: 34, flex: '0 0 34px', borderRadius: 10, background: '#E9EEFC', color: 'var(--cobalt-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IChat /></span>
+    <aside aria-label={t('Trợ lý')} className={docked ? 'assistant-drawer docked' : 'assistant-drawer'}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 10px 12px 16px', borderBottom: '1px solid var(--line-2)' }}>
+        <span style={{ width: 34, height: 34, flex: '0 0 34px', marginRight: 6, borderRadius: 10, background: '#E9EEFC', color: 'var(--cobalt-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IChat /></span>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
           <span style={{ fontSize: 15, fontWeight: 600 }}>{t('Trợ lý')}</span>
           <span className="clamp1" style={{ fontSize: 12, color: 'var(--muted)' }} title={llm.detail}>{llmNote || llmLine || t('Gõ hoặc nói · tạo việc, ghi chú, lối tắt')}</span>
         </div>
         <button type="button" role="switch" aria-checked={speakOn} onClick={() => act.setSetting('desk.speak', speakOn ? '0' : '1')} aria-label={t('Đọc to câu trả lời')} title={t('Đọc to câu trả lời')}
-          style={{ width: 40, height: 40, border: 0, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: speakOn ? '#FDF1DC' : 'transparent', color: speakOn ? '#8A4A06' : 'var(--muted)' }}>
+          style={{ width: 36, height: 36, border: 0, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: speakOn ? '#FDF1DC' : 'transparent', color: speakOn ? '#8A4A06' : 'var(--muted)' }}>
           {speakOn ? <ISpeaker /> : <IMute />}
         </button>
-        <button type="button" className="iconbtn" style={{ width: 40, height: 40 }} aria-label={t('Phiên mới')} title={t('Phiên mới — cất hội thoại này vào lịch sử (Alt+N)')} aria-keyshortcuts="Alt+N"
+        <button type="button" className="iconbtn" style={{ width: 36, height: 36 }} aria-label={t('Phiên mới')} title={t('Phiên mới — cất hội thoại này vào lịch sử (Alt+N)')} aria-keyshortcuts="Alt+N"
           disabled={!state.messages.some((m) => m.role === 'user') || assistant.pending}
           onClick={() => { voice.cancel(); act.newChatSession().then(() => toast(t('Đã bắt đầu phiên mới · phiên cũ xem ở Cài đặt › Lịch sử hội thoại'))); }}>
           <IPen />
         </button>
-        <a href="#/settings/llm" onClick={(e) => { e.preventDefault(); voice.cancel(); setAssistantOpen(false); go({ page: 'settings', section: 'llm' }); }} aria-label={t('Cài đặt trợ lý')} title={t('Cài đặt trợ lý (model, API key)')} className="iconbtn" style={{ width: 40, height: 40 }}><ISliders /></a>
-        <button type="button" onClick={() => { voice.cancel(); setAssistantOpen(false); }} title={t('Ẩn trợ lý (Esc · Alt+A)')} aria-label={t('Ẩn trợ lý')} className="iconbtn" style={{ width: 40, height: 40 }}><IClose /></button>
+        <a href="#/settings/llm" onClick={(e) => { e.preventDefault(); voice.cancel(); setAssistantOpen(false); go({ page: 'settings', section: 'llm' }); }} aria-label={t('Cài đặt trợ lý')} title={t('Cài đặt trợ lý (model, API key)')} className="iconbtn" style={{ width: 36, height: 36 }}><ISliders /></a>
+        {canDock && (
+          <button type="button" aria-pressed={docked} onClick={() => act.setSetting('desk.assistantDock', docked ? '0' : '1')} aria-label={t('Ghim vào cạnh phải')} title={docked ? t('Bỏ ghim (trở lại khung nổi)') : t('Ghim vào cạnh phải')} className="iconbtn" style={{ width: 36, height: 36, ...(docked ? { background: '#E9EEFC', color: 'var(--cobalt-ink)' } : {}) }}>
+            <IDock />
+          </button>
+        )}
+        <button type="button" onClick={() => { voice.cancel(); setAssistantOpen(false); }} title={docked ? t('Ẩn trợ lý (Alt+A)') : t('Ẩn trợ lý (Esc · Alt+A)')} aria-label={t('Ẩn trợ lý')} className="iconbtn" style={{ width: 36, height: 36 }}><IClose /></button>
       </div>
 
       <div role="log" aria-label={t('Hội thoại')} className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column-reverse', padding: 16 }}>

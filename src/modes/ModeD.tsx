@@ -441,7 +441,7 @@ export function ModeD() {
     <div className="shell">
       <style>{CSS}</style>
       <Header />
-      <main style={{ flex: 1, minHeight: 0, display: 'flex', flexWrap: 'wrap', gap: 16, padding: '0 24px 24px' }}>
+      <main className="kd-main" style={{ flex: 1, minHeight: 0, display: 'flex', flexWrap: 'wrap', gap: 16, padding: '0 24px 24px' }}>
         <Board />
         <SidePanel />
       </main>

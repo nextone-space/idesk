@@ -13,7 +13,7 @@ export function ModeA() {
   return (
     <div className="shell">
       <TopBar mode="A" />
-      <main style={{ flex: 1, minHeight: 0, display: 'flex', flexWrap: 'wrap', gap: 16, padding: '0 24px 24px' }}>
+      <main className="a-main" style={{ flex: 1, minHeight: 0, display: 'flex', flexWrap: 'wrap', gap: 16, padding: '0 24px 24px' }}>
         <div style={{ flex: '1.15 1 440px', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {showFocus && <FocusCard style={{ flex: '0 0 auto' }} />}
           <TaskPanel style={{ flex: 1 }} />

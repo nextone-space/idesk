@@ -114,6 +114,36 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 
 .mat { background-color: #E7E3D8; background-image: radial-gradient(#CFC9BA 1px, transparent 1.1px); background-size: 10px 10px; }
 
+/* Assistant (components/Assistant.tsx): a floating card, or docked as a full-height right sidebar. */
+.assistant-drawer { position: fixed; top: 76px; right: 24px; bottom: 24px; width: 380px; max-width: calc(100vw - 48px); z-index: 1000; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 64px rgba(20,18,12,.22); }
+.assistant-drawer.docked { top: 0; right: 0; bottom: 0; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; }
+.assistant-docked #root { padding-right: 380px; }
+.assistant-docked .topbar-right { flex-wrap: wrap; flex-basis: 100% !important; }
+.assistant-docked .toast { left: calc(50% - 190px); }
+/* The desk is 380px narrower than the viewport, which media queries don't see. */
+.assistant-docked .a-main { overflow-y: auto; align-content: flex-start; }
+.assistant-docked .a-main > * { min-height: 560px !important; }
+.assistant-docked .a-main .notes-grid { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; grid-auto-rows: auto; }
+@media (min-width: 1280px) {
+  .assistant-docked .a-main { flex-wrap: nowrap !important; overflow: hidden; }
+  .assistant-docked .a-main > * { flex: 1 1 0 !important; min-width: 0 !important; min-height: 0 !important; }
+}
+/* Desk under 900px beside the panel: fewer columns, and the page area scrolls. */
+@media (max-width: 1279px) {
+  .assistant-docked .wgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 360px; overflow-y: auto; }
+  .assistant-docked .wgrid > .w { grid-column: auto !important; grid-row: auto !important; }
+  .assistant-docked .wresize { display: none; }
+  .assistant-docked .c-shell main { overflow-y: auto; }
+  .assistant-docked .c-shell main > * { flex-shrink: 0; }
+  .assistant-docked .c-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; flex: none !important; }
+  .assistant-docked .c-cards > section { min-height: 260px !important; }
+  .assistant-docked .kd-main { overflow-y: auto; align-content: flex-start; }
+  .assistant-docked .kd-main > .kd-board { min-height: 100%; }
+  .assistant-docked .kd-main > .kd-aside { min-height: 480px !important; }
+}
+.assistant-docked .desk-e-hint, .assistant-docked .desk-e-date { display: none; }
+.assistant-docked .desk-e-search-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #9A9CA3; margin-right: 4px; animation: pulse 1s infinite; }
 .typing span:nth-child(2) { animation-delay: 0.15s; }

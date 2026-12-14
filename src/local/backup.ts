@@ -83,7 +83,7 @@ function settings(v: unknown): Record<string, unknown> {
   const modes = ['A', 'B', 'C', 'D', 'E'];
   for (const k of ['desk.defaultMode', 'desk.lastMode']) if (modes.includes(v[k] as string)) out[k] = v[k];
   if (v['desk.openMode'] === 'default' || v['desk.openMode'] === 'last') out['desk.openMode'] = v['desk.openMode'];
-  for (const k of ['desk.focusOn', 'desk.speak']) if (v[k] === '0' || v[k] === '1') out[k] = v[k];
+  for (const k of ['desk.focusOn', 'desk.speak', 'desk.assistantDock']) if (v[k] === '0' || v[k] === '1') out[k] = v[k];
   for (const k of ['desk.layoutB', 'desk.layoutE']) if (isObj(v[k])) out[k] = v[k]; // the modes validate layouts when reading
   return out;
 }

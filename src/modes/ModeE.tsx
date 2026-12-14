@@ -12,6 +12,7 @@ import { TaskRow, AdvancedAddButton } from '../components/Tasks';
 import { LabelChips } from '../components/Labels';
 import { Shortcuts } from '../components/Shortcuts';
 import { openNote } from '../components/TaskDialog';
+import { useDocked } from '../components/Assistant';
 import { IDesk, ILink, IPin, IPlus, ISearch } from '../components/icons';
 import { space } from '../shared/links.js';
 import { ago, longDate } from '../shared/dates.js';
@@ -99,6 +100,46 @@ function freeSpot(placed: Layout): { x: number; y: number } {
   return { x: 520 + (n % 6) * 24, y: 100 + (n % 6) * 24 };
 }
 
+/** Where the one-row top bar ends; the default card positions start below it. */
+const BAR_BOTTOM = 64;
+/** Room kept between a card and the edge of a narrowed desk. */
+const EDGE = 16;
+
+/** With the assistant docked the desk is narrower: cards that would end up out of sight move left into free room
+ *  (further down if there is none). For display only — the saved arrangement comes back when undocked. */
+function fitDesk(layout: Layout, width: number): Layout {
+  const out: Layout = {};
+  const taken: [number, number, number, number][] = [];
+  const over: string[] = [];
+  for (const [id, p] of Object.entries(layout)) {
+    const [w, h] = sizeOf(id, p);
+    if (p.x + w + EDGE <= width) { out[id] = p; taken.push([p.x, p.y, w, h]); } else over.push(id);
+  }
+  over.sort((a, b) => layout[a].y - layout[b].y || layout[a].x - layout[b].x);
+  for (const id of over) {
+    let p = layout[id];
+    if (p.w != null) p = { ...p, w: Math.min(p.w, width - 2 * EDGE) };
+    const [w, h] = sizeOf(id, p);
+    const maxX = Math.max(0, width - w - EDGE);
+    let spot: { x: number; y: number } | null = null;
+    for (let y = p.y; !spot; y += 13) {
+      for (let x = maxX; x >= 0 && !spot; x -= 13) if (!taken.some((q) => overlaps([x, y, w, h], q))) spot = { x, y };
+    }
+    out[id] = { ...p, ...spot };
+    taken.push([spot.x, spot.y, w, h]);
+  }
+  return out;
+}
+
+/** What to save for a card changed on a narrowed desk: whatever the user did not change keeps its stored value. */
+function keepStored(next: Pos, shown?: Pos, stored?: Pos): Pos {
+  if (!shown || !stored) return next;
+  const out = { ...next };
+  if (next.x === shown.x && next.y === shown.y) { out.x = stored.x; out.y = stored.y; }
+  if (next.w != null && next.w === shown.w) out.w = stored.w;
+  return out;
+}
+
 /** z values renumbered 1..n in the same order (keeps numbers small, under the top bar and toolbar). */
 function normalize(l: Layout): Layout {
   const out: Layout = {};
@@ -151,6 +192,22 @@ export function ModeE() {
   const overrideRef = useRef(override);
   overrideRef.current = override;
   const posRef = useRef<Layout>({});
+  const shownRef = useRef<Layout>({});
+  // The width of the desk while the assistant is docked beside it (null = not docked).
+  const docked = useDocked();
+  const [deskEl, setDeskEl] = useState<HTMLElement | null>(null);
+  const [deskW, setDeskW] = useState(0);
+  // How far the top bar reaches: on a narrow desk it wraps onto more rows.
+  const [barBottom, setBarBottom] = useState(0);
+  useEffect(() => {
+    if (!deskEl) return;
+    const bar = deskEl.parentElement!.querySelector<HTMLElement>('.desk-e-top')!;
+    const seen = new ResizeObserver(() => { setDeskW(deskEl.clientWidth); setBarBottom(bar.offsetTop + bar.offsetHeight); });
+    seen.observe(deskEl);
+    seen.observe(bar);
+    return () => seen.disconnect();
+  }, [deskEl]);
+  const fitW = docked && deskW && !isPhone() ? deskW : null;
   const dragRef = useRef<{ id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean; raised: boolean } | null>(null);
   const resizeRef = useRef<{ id: string; sx: number; sy: number; w: number; h: number } | null>(null);
   const kbdTimer = useRef<number | undefined>(undefined);
@@ -171,24 +228,35 @@ export function ModeE() {
   for (const n of unplaced) { pos[noteKey(n.id)] = { ...freeSpot(pos), z: ++topZ }; }
   delete pos.draft;
   posRef.current = pos;
-  const at = (id: string): Pos => override[id] || pos[id] || { x: 0, y: 0, z: 1 };
+  const onDesk = { ...pos };
+  if (!showFocus) delete onDesk.focus;
+  const shown = fitW ? fitDesk(onDesk, fitW) : pos;
+  shownRef.current = shown;
+  const at = (id: string): Pos => override[id] || shown[id] || pos[id] || { x: 0, y: 0, z: 1 };
+  /** Keeps a dragged card on the visible desk while the assistant is docked. */
+  const maxLeft = (id: string) => (fitW ? Math.max(0, fitW - sizeOf(id, at(id))[0] - EDGE) : Infinity);
   const maxZ = Math.max(1, ...Object.keys(pos).map((k) => at(k).z));
 
   /** Persist the whole desk (current positions + any extra placements). Called on drag end, not on every move. */
+  const merge = useCallback((extra: Layout = {}) => {
+    const next = { ...posRef.current };
+    for (const [id, p] of Object.entries({ ...overrideRef.current, ...extra })) next[id] = keepStored(p, shownRef.current[id], posRef.current[id]);
+    return normalize(next);
+  }, []);
   const commit = useCallback((extra: Layout = {}) => {
     window.clearTimeout(kbdTimer.current);
-    const merged = normalize({ ...posRef.current, ...overrideRef.current, ...extra });
+    const merged = merge(extra);
     setOverride({});
     act.setSetting(KEY, merged);
-  }, [act]);
+  }, [act, merge]);
 
   // Flush pending keyboard moves when leaving the mode.
   useEffect(() => () => {
     if (Object.keys(overrideRef.current).length) {
       window.clearTimeout(kbdTimer.current);
-      act.setSetting(KEY, normalize({ ...posRef.current, ...overrideRef.current }));
+      act.setSetting(KEY, merge());
     }
-  }, [act]);
+  }, [act, merge]);
 
   // New notes: the one created from "+ Giấy ghi chú" lands where its draft was; others get a free spot. Save either way.
   const noteIdsKey = notes.map((n) => n.id).join(',');
@@ -232,7 +300,7 @@ export function ModeE() {
       if (!d.moved && Math.hypot(dx, dy) < 4) return;
       d.moved = true;
       const p0 = at(id);
-      const x = Math.max(0, Math.round(d.ox + dx)), y = Math.max(0, Math.round(d.oy + dy));
+      const x = Math.min(maxLeft(id), Math.max(0, Math.round(d.ox + dx))), y = Math.max(0, Math.round(d.oy + dy));
       setOverride((o) => ({ ...o, [id]: { ...p0, x, y, z: o[id]?.z ?? p0.z } }));
     },
     onPointerUp: () => {
@@ -257,7 +325,7 @@ export function ModeE() {
         e.preventDefault();
         const p = at(id);
         const z = p.z >= maxZ ? p.z : maxZ + 1;
-        setOverride((o) => ({ ...o, [id]: { ...p, x: Math.max(0, p.x + d[0]), y: Math.max(0, p.y + d[1]), z } }));
+        setOverride((o) => ({ ...o, [id]: { ...p, x: Math.min(maxLeft(id), Math.max(0, p.x + d[0])), y: Math.max(0, p.y + d[1]), z } }));
         window.clearTimeout(kbdTimer.current);
         kbdTimer.current = window.setTimeout(() => commit(), 500);
         return;
@@ -284,7 +352,7 @@ export function ModeE() {
         if (!d) return;
         e.preventDefault(); e.stopPropagation();
         const p = at(id), [w, h] = sizeOf(id, p);
-        setOverride((o) => ({ ...o, [id]: { ...p, z: p.z >= maxZ ? p.z : maxZ + 1, ...clampSize(id, w + d[0], h + d[1]) } }));
+        setOverride((o) => ({ ...o, [id]: { ...p, z: p.z >= maxZ ? p.z : maxZ + 1, ...clampSize(id, Math.min(w + d[0], fitW ? fitW - p.x - EDGE : Infinity), h + d[1]) } }));
         window.clearTimeout(kbdTimer.current);
         kbdTimer.current = window.setTimeout(() => commit(), 500);
       }}
@@ -302,7 +370,7 @@ export function ModeE() {
       onPointerMove={(e) => {
         const r = resizeRef.current;
         if (!r || r.id !== id) return;
-        const size = clampSize(id, r.w + e.clientX - r.sx, r.h + e.clientY - r.sy);
+        const size = clampSize(id, Math.min(r.w + e.clientX - r.sx, fitW ? fitW - at(id).x - EDGE : Infinity), r.h + e.clientY - r.sy);
         setOverride((o) => ({ ...o, [id]: { ...(o[id] || at(id)), ...size } }));
       }}
       onPointerUp={() => { if (resizeRef.current?.id === id) { resizeRef.current = null; setActive(null); commit(); } }}
@@ -320,8 +388,8 @@ export function ModeE() {
   // ----- toolbar actions
   const addSticky = () => {
     if (draft) { document.getElementById('desk-e-draft')?.focus(); return; }
-    const spot = freeSpot(posRef.current);
-    setDraft({ ...spot, text: '', saving: false });
+    const spot = fitW ? fitDesk({ ...shownRef.current, draft: { x: fitW, y: 100, z: 0 } }, fitW).draft : freeSpot(posRef.current);
+    setDraft({ x: spot.x, y: spot.y, text: '', saving: false });
     window.setTimeout(() => document.getElementById('desk-e-draft')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 0);
   };
   const saveDraft = () => {
@@ -361,13 +429,13 @@ export function ModeE() {
   if (draft) { extentX = Math.max(extentX, draft.x + NOTE_W + 40); extentY = Math.max(extentY, draft.y + NOTE_H + 110); }
 
   return (
-    <div className="desk-e" style={{ ...MAT, position: 'relative', height: '100vh', minHeight: 640, overflow: 'hidden', color: 'var(--ink)' }}>
+    <div className="desk-e" style={{ ...MAT, position: 'relative', isolation: 'isolate', height: '100vh', minHeight: 640, overflow: 'hidden', color: 'var(--ink)' }}>
       <style>{CSS}</style>
       <p id="desk-e-help" className="sr">{t('Kéo để di chuyển, hoặc dùng phím mũi tên (giữ Shift để đi xa hơn). Kéo góc dưới phải để đổi kích thước (nút ở góc cũng nhận phím mũi tên).')}</p>
 
       <DeskTopBar onSearch={() => openSearch()} />
 
-      <main aria-label={t('Mặt bàn')} style={{ position: 'absolute', inset: 0, overflow: 'auto' }}>
+      <main ref={setDeskEl} aria-label={t('Mặt bàn')} style={{ position: 'absolute', inset: 0, top: Math.max(0, barBottom - BAR_BOTTOM), overflow: 'auto' }}>
         <div style={{ ...MAT, position: 'relative', width: `max(100%, ${extentX}px)`, height: `max(100%, ${extentY}px)` }}>
           {showFocus && (
             <div {...itemProps('focus')} role="group" aria-label={t('Thẻ Đang tập trung')} style={place('focus', { width: dims('focus').w, borderRadius: 20 })}>
@@ -448,16 +516,20 @@ function DeskTopBar({ onSearch }: { onSearch: () => void }) {
         <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{t('Bàn làm việc')}</h1>
         <span className="desk-e-date" style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{shortDate()}</span>
       </div>
-      <span className="clamp1 desk-e-hint" style={{ margin: '0 auto', minWidth: 0, fontSize: 13, color: 'var(--ink-3)', padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.6)' }}>{t('Kéo mọi thứ để sắp xếp bàn')}</span>
-      <div style={{ pointerEvents: 'auto' }}><FocusSwitch /></div>
-      <div style={{ pointerEvents: 'auto' }}><ModeSwitcher current="E" /></div>
-      <div style={{ pointerEvents: 'auto' }}><AssistantButtons floating /></div>
-      <div style={{ pointerEvents: 'auto' }}><UserMenu floating /></div>
       <button type="button" onClick={onSearch} aria-keyshortcuts="Control+K Meta+K" title={t('Tìm mọi thứ (⌘K)')} style={{ ...pill, padding: '0 14px', border: 0, color: 'var(--muted)', whiteSpace: 'nowrap' }}>
         <ISearch size={17} />
-        {t('Tìm mọi thứ')}
-        <span aria-hidden style={{ fontSize: 12, padding: '0 6px', border: '1px solid var(--line)', borderRadius: 6 }}>⌘K</span>
+        <span className="desk-e-search-text">{t('Tìm mọi thứ')}</span>
+        <span aria-hidden className="desk-e-search-text" style={{ fontSize: 12, padding: '0 6px', border: '1px solid var(--line)', borderRadius: 6 }}>⌘K</span>
       </button>
+      <span className="desk-e-hint" style={{ flex: '1 1 0', minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+        <span className="clamp1" style={{ fontSize: 13, color: 'var(--ink-3)', padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.6)' }}>{t('Kéo mọi thứ để sắp xếp bàn')}</span>
+      </span>
+      <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>
+        <div style={{ pointerEvents: 'auto' }}><FocusSwitch /></div>
+        <div style={{ pointerEvents: 'auto' }}><ModeSwitcher current="E" /></div>
+        <div style={{ pointerEvents: 'auto' }}><AssistantButtons floating /></div>
+        <div style={{ pointerEvents: 'auto' }}><UserMenu floating /></div>
+      </div>
     </header>
   );
 }

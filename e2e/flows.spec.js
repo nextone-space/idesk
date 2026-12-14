@@ -102,3 +102,30 @@ test('the focus timer counts down and ends the session', async ({ page }) => {
   await page.clock.fastForward('25:00');
   await expect(timer).toHaveText('00:00');
 });
+
+test('the assistant docks to the right side and stays docked', async ({ page }) => {
+  await open(page);
+  const panel = page.getByRole('complementary', { name: 'Trợ lý' });
+  const main = page.getByRole('main');
+  await page.getByRole('button', { name: 'Mở trợ lý' }).click();
+  await page.getByRole('button', { name: 'Ghim vào cạnh phải' }).click();
+  await expect.poll(async () => (await panel.boundingBox()).x).toBe(1060);
+  expect(await panel.boundingBox()).toMatchObject({ y: 0, width: 380, height: 900 });
+  const box = await main.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(1060);
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Mở trợ lý' }).click();
+  await expect.poll(async () => (await panel.boundingBox()).x).toBe(1060);
+
+  // Too narrow to dock: the same panel floats.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(page.getByRole('button', { name: 'Ghim vào cạnh phải' })).toBeHidden();
+  expect((await panel.boundingBox()).y).toBe(76);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole('button', { name: 'Ẩn trợ lý' }).last().click();
+  await expect.poll(async () => (await main.boundingBox()).width).toBe(1440);
+});

@@ -1,7 +1,9 @@
 - paragraph: Kéo để di chuyển, hoặc dùng phím mũi tên (giữ Shift để đi xa hơn). Kéo góc dưới phải để đổi kích thước (nút ở góc cũng nhận phím mũi tên).
 - banner:
   - heading "Bàn làm việc" [level=1]
-  - text: /Thứ Hai, \d+\/\d+ Kéo mọi thứ để sắp xếp bàn/
+  - text: /Thứ Hai, \d+\/\d+/
+  - button "Tìm mọi thứ"
+  - text: Kéo mọi thứ để sắp xếp bàn
   - switch "Tập trung" [checked]
   - navigation "Chế độ bàn làm việc":
     - link "Chế độ 3 cột (mặc định) — Alt+1":
@@ -20,7 +22,6 @@
   - button "Mở trợ lý": Trợ lý
   - button "Nói với trợ lý"
   - 'button "Hồ sơ: Bạn"'
-  - button "Tìm mọi thứ"
 - main "Mặt bàn":
   - group "Thẻ Đang tập trung":
     - region "Đang tập trung":

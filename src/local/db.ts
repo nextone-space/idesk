@@ -31,7 +31,7 @@ export class ApiError extends Error {
 export const uid = () => (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/-/g, '').slice(0, 20);
 export const nowIso = () => new Date().toISOString();
 
-export const DEFAULT_SETTINGS = { 'desk.defaultMode': 'A', 'desk.openMode': 'default', 'desk.lastMode': 'A', 'desk.focusOn': '1', 'desk.speak': '1' };
+export const DEFAULT_SETTINGS = { 'desk.defaultMode': 'A', 'desk.openMode': 'default', 'desk.lastMode': 'A', 'desk.focusOn': '1', 'desk.speak': '1', 'desk.assistantDock': '0' };
 
 export const newFocus = (): Focus => ({ taskId: null, total: FOCUS_SECONDS, remaining: FOCUS_SECONDS, endsAt: null, running: false, session: 1, sound: null, quickNote: '' });
 

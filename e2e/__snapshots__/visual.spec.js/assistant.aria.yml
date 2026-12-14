@@ -4,6 +4,7 @@
   - button "Phiên mới"
   - link "Cài đặt trợ lý":
     - /url: "#/settings/llm"
+  - button "Ghim vào cạnh phải"
   - button "Ẩn trợ lý"
   - log "Hội thoại": "còn việc gì? Còn 3 việc: • Thử kéo việc này sang “Đang làm” ở chế độ Kanban — Hôm nay • Lên kế hoạch tuần — Hôm nay • Thêm API key cho trợ lý ở Cài đặt › Mô hình AI — Mai"
   - button "Hôm nay còn việc gì?"

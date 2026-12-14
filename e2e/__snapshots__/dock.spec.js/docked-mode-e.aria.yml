@@ -1,0 +1,113 @@
+- paragraph: Kéo để di chuyển, hoặc dùng phím mũi tên (giữ Shift để đi xa hơn). Kéo góc dưới phải để đổi kích thước (nút ở góc cũng nhận phím mũi tên).
+- banner:
+  - heading "Bàn làm việc" [level=1]
+  - button "Tìm mọi thứ"
+  - text: Kéo mọi thứ để sắp xếp bàn
+  - switch "Tập trung" [checked]
+  - navigation "Chế độ bàn làm việc":
+    - link "Chế độ 3 cột (mặc định) — Alt+1":
+      - /url: "#/A"
+    - link "Chế độ Widget — Alt+2":
+      - /url: "#/B"
+    - link "Chế độ Trợ lý — Alt+3":
+      - /url: "#/C"
+    - link "Chế độ Kanban — Alt+4":
+      - /url: "#/D"
+    - link "Chế độ Bàn tự do — Alt+5":
+      - /url: "#/E"
+      - text: ""
+    - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
+      - /url: "#/settings/modes"
+  - button "Ẩn trợ lý" [expanded]: Trợ lý
+  - button "Nói với trợ lý"
+  - 'button "Hồ sơ: Bạn"'
+- main "Mặt bàn":
+  - group "Thẻ Đang tập trung":
+    - region "Đang tập trung":
+      - text: Đang tập trung · Phiên 1
+      - link "Toàn màn hình":
+        - /url: "#/focus"
+      - heading "Lên kế hoạch tuần" [level=2]
+      - text: Cá nhân 0/2 bước
+      - timer /Còn \d+:\d+/
+      - text: /còn lại \/ \d+:\d+/
+      - button "Tiếp tục"
+      - button "Xong việc này"
+      - button "+5 phút"
+    - button /Đổi kích thước thẻ Đang tập trung, đang \d+×\d+\. Phím mũi tên để đổi, nhấp đúp để về cỡ mặc định/
+  - region "Việc cần làm":
+    - heading "Việc cần làm" [level=2]
+    - text: 3 còn lại Thêm việc
+    - textbox "Thêm việc":
+      - /placeholder: Thêm việc… dán link để đính kèm
+    - button "Thêm việc (chi tiết)…"
+    - 'button "Đánh dấu hoàn thành: Thử kéo việc này sang “Đang làm” ở chế độ Kanban"'
+    - button "Thử kéo việc này sang “Đang làm” ở chế độ Kanban"
+    - text: Học tập Hôm nay
+    - button "Tùy chọn cho Thử kéo việc này sang “Đang làm” ở chế độ Kanban": ⋯
+    - 'button "Đánh dấu hoàn thành: Lên kế hoạch tuần"'
+    - button "Lên kế hoạch tuần"
+    - text: Cá nhân Hôm nay Ưu tiên 0/2 bước
+    - list "Nhãn":
+      - listitem: Gấp
+    - button "Tùy chọn cho Lên kế hoạch tuần": ⋯
+    - 'button "Đánh dấu hoàn thành: Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"'
+    - button "Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"
+    - text: Website Mai
+    - button "Tùy chọn cho Thêm API key cho trợ lý ở Cài đặt › Mô hình AI": ⋯
+    - button /Đổi kích thước Việc cần làm, đang \d+×\d+\. Phím mũi tên để đổi, nhấp đúp để về cỡ mặc định/
+  - 'article "Giấy ghi chú: Chào mừng đến Bàn làm việc. Enter hoặc nhấp đúp để mở"':
+    - heading "Chào mừng đến Bàn làm việc" [level=3]
+    - img "Đã ghim"
+    - paragraph: Mọi dữ liệu nằm trong trình duyệt này. Vào Cài đặt › Dữ liệu để xuất file JSON sao lưu.
+    - text: Cá nhân · Vừa xong
+    - button /Đổi kích thước giấy ghi chú Chào mừng đến Bàn làm việc, đang \d+×\d+\. Phím mũi tên để đổi, nhấp đúp để về cỡ mặc định/
+  - region "Lối tắt":
+    - heading "Lối tắt" [level=2]
+    - text: 3 mục
+    - group "Lọc lối tắt":
+      - button "Tất cả 3" [pressed]
+      - button "Web 3"
+      - button "Thư mục 0"
+      - button "Ứng dụng 0"
+    - text: Thêm lối tắt
+    - textbox "Thêm lối tắt":
+      - /placeholder: Dán URL, thư mục hoặc URI ứng dụng…
+    - text: Web
+    - link "github.com github.com":
+      - /url: https://github.com
+    - button "Sửa lối tắt github.com"
+    - button "Xóa lối tắt github.com"
+    - link "mail.google.com mail.google.com":
+      - /url: https://mail.google.com
+    - button "Sửa lối tắt mail.google.com"
+    - button "Xóa lối tắt mail.google.com"
+    - link "calendar.google.com calendar.google.com":
+      - /url: https://calendar.google.com
+    - button "Sửa lối tắt calendar.google.com"
+    - button "Xóa lối tắt calendar.google.com"
+    - paragraph: Ứng dụng mở bằng địa chỉ của nó; thư mục thì chép đường dẫn.
+    - button /Đổi kích thước Lối tắt, đang \d+×\d+\. Phím mũi tên để đổi, nhấp đúp để về cỡ mặc định/
+- toolbar "Công cụ bàn":
+  - button "+ Giấy ghi chú"
+  - button "+ Việc"
+  - button "Sắp gọn"
+- complementary "Trợ lý":
+  - text: Trợ lý Chưa có API key — nhập ở Cài đặt › Mô hình AI
+  - switch "Đọc to câu trả lời" [checked]
+  - button "Phiên mới" [disabled]
+  - link "Cài đặt trợ lý":
+    - /url: "#/settings/llm"
+  - button "Ghim vào cạnh phải" [pressed]
+  - button "Ẩn trợ lý"
+  - log "Hội thoại": Chào bạn! Mình có thể tạo việc, ghi chú, lối tắt hoặc trả lời về những việc đang có.
+  - button "Hôm nay còn việc gì?"
+  - button /Nhắc mình gọi nhà in \d+[hmsp]+ …/
+  - button "vscode://file/Users/ban/…"
+  - text: Nhắn cho trợ lý
+  - textbox "Nhắn cho trợ lý":
+    - /placeholder: Hỏi, giao việc, dán link…
+  - button "Chuyển sang nói"
+  - button "Gửi"
+- status
+- status

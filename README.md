@@ -41,6 +41,7 @@ xuất JSON, nhập (gộp hoặc thay thế, có xem trước) và xoá toàn b
 bấm *Thử kết nối*.
 Trình duyệt gọi thẳng nhà cung cấp; câu hỏi được gửi kèm việc, ghi chú (rút gọn) và lối tắt.
 Trợ lý tạo / sửa việc, thêm ghi chú và lối tắt, bắt đầu focus; không xoá gì.
+Panel trợ lý nổi trên bàn, hoặc ghim vào cạnh phải (nút trên đầu panel, màn hình từ 1000px) để không che nội dung.
 
 Key được lưu **không mã hoá**: bất kỳ script nào chạy trên cùng origin, hoặc người dùng chung máy, đều đọc được.
 Nên đặt app trên một origin riêng và dùng key có giới hạn chi tiêu.

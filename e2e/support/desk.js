@@ -24,3 +24,10 @@ export async function open(page, path = 'A') {
 }
 
 export const stored = (page, key = 'simple-desk.db') => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
+
+/** Opens the assistant and docks it to the right side. */
+export async function dockAssistant(page) {
+  await page.getByRole('button', { name: 'Mở trợ lý' }).click();
+  await page.getByRole('button', { name: 'Ghim vào cạnh phải' }).click();
+  await expect(page.locator('html')).toHaveClass(/assistant-docked/);
+}
