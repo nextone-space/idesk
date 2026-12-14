@@ -1,0 +1,74 @@
+- complementary:
+  - link "Back to the desk":
+    - /url: "#/A"
+  - navigation "Settings":
+    - text: Desk
+    - link "General":
+      - /url: "#/settings/general"
+    - link "Modes":
+      - /url: "#/settings/modes"
+    - link "Labels":
+      - /url: "#/settings/labels"
+    - link "Keyboard shortcuts":
+      - /url: "#/settings/shortcuts"
+    - link "Data":
+      - /url: "#/settings/data"
+    - text: Assistant
+    - link "AI model":
+      - /url: "#/settings/llm"
+    - link "Voice":
+      - /url: "#/settings/voice"
+    - link "Chat history":
+      - /url: "#/settings/history"
+  - text: You Local data
+- main:
+  - text: Settings
+  - heading "AI model" [level=1]
+  - paragraph: The assistant runs on your own API key (Claude, OpenAI, Gemini). Without one it only understands a few simple commands.
+  - region "Assistant in use":
+    - heading "Assistant in use" [level=2]
+    - status: No AI model yet
+    - text: Without a key the assistant only understands a few simple commands. Enter an API key below to use an AI model.
+  - form "Your API key":
+    - heading "Your API key" [level=2]
+    - text: "Use your own Anthropic, OpenAI or Google account. The key is stored in this browser’s localStorage (not encrypted): don’t enter it on a shared computer. It is not part of the JSON export."
+    - group "Provider":
+      - text: ""
+      - radiogroup:
+        - radio "Claude API" [checked]
+        - text: Claude API
+        - radio "OpenAI"
+        - text: OpenAI
+        - radio "Google Gemini"
+        - text: Google Gemini
+    - text: ""
+    - textbox "API key":
+      - /placeholder: sk-ant-…
+    - link "Get a Claude API API key":
+      - /url: https://console.anthropic.com/settings/keys
+    - text: Model
+    - combobox "Model":
+      - option "Default (claude-sonnet-5-5)" [selected]
+      - option "Claude Sonnet 5.5 — claude-sonnet-5-5"
+      - option "Claude Opus 5.5 — claude-opus-5-5"
+      - option "Claude Haiku 5.5 — claude-haiku-5-5"
+      - option "Claude Fable 5.2 — claude-fable-5-2"
+      - option "Other model…"
+    - group "Effort":
+      - text: ""
+      - radiogroup:
+        - radio "Default" [checked]
+        - text: Default
+        - radio "Low"
+        - text: Low
+        - radio "Medium"
+        - text: Medium
+        - radio "High"
+        - text: High
+        - radio "Very high"
+        - text: Very high
+        - radio "Max"
+        - text: Max
+    - button "Save" [disabled]
+- status
+- status

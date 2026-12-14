@@ -1,0 +1,60 @@
+- complementary:
+  - link "Về bàn làm việc":
+    - /url: "#/A"
+  - navigation "Cài đặt":
+    - text: Bàn làm việc
+    - link "Chung":
+      - /url: "#/settings/general"
+    - link "Chế độ":
+      - /url: "#/settings/modes"
+    - link "Nhãn":
+      - /url: "#/settings/labels"
+    - link "Phím tắt":
+      - /url: "#/settings/shortcuts"
+    - link "Dữ liệu":
+      - /url: "#/settings/data"
+    - text: Trợ lý
+    - link "Mô hình AI":
+      - /url: "#/settings/llm"
+    - link "Giọng nói":
+      - /url: "#/settings/voice"
+    - link "Lịch sử hội thoại":
+      - /url: "#/settings/history"
+  - text: Bạn Dữ liệu cục bộ
+- main:
+  - text: Cài đặt
+  - heading "Chế độ" [level=1]
+  - paragraph: Cả 5 chế độ dùng chung việc, ghi chú, lối tắt và trợ lý — đổi chế độ không làm mất gì. Chế độ mặc định sẽ mở mỗi khi bạn vào bàn làm việc.
+  - group "Chọn chế độ mặc định":
+    - text: ""
+    - 'radio "A 3 cột gọn Focus, việc, ghi chú và lối tắt cùng hiện trên một màn hình. Hợp khi: muốn nhìn toàn cảnh Mặc định Xem thử" [checked]'
+    - text: "A 3 cột gọn Focus, việc, ghi chú và lối tắt cùng hiện trên một màn hình. Hợp khi: muốn nhìn toàn cảnh Mặc định"
+    - link "Xem thử":
+      - /url: "#/A"
+    - 'radio "B Bảng widget Tự kéo, đổi cỡ, ẩn từng khối để bàn chỉ còn thứ cần. Hợp khi: thích tự sắp xếp Đặt làm mặc định Xem thử"'
+    - text: "B Bảng widget Tự kéo, đổi cỡ, ẩn từng khối để bàn chỉ còn thứ cần. Hợp khi: thích tự sắp xếp Đặt làm mặc định"
+    - link "Xem thử":
+      - /url: "#/B"
+    - 'radio "C Trợ lý trung tâm Một ô lệnh để hỏi, giao việc, ghi chú và tìm kiếm. Hợp khi: cần tối giản, ít phân tâm Đặt làm mặc định Xem thử"'
+    - text: "C Trợ lý trung tâm Một ô lệnh để hỏi, giao việc, ghi chú và tìm kiếm. Hợp khi: cần tối giản, ít phân tâm Đặt làm mặc định"
+    - link "Xem thử":
+      - /url: "#/C"
+    - 'radio "D Kanban Kéo thẻ giữa Cần làm, Đang làm và Xong. Hợp khi: nhiều việc theo tiến độ Đặt làm mặc định Xem thử"'
+    - text: "D Kanban Kéo thẻ giữa Cần làm, Đang làm và Xong. Hợp khi: nhiều việc theo tiến độ Đặt làm mặc định"
+    - link "Xem thử":
+      - /url: "#/D"
+    - 'radio "E Bàn tự do Kéo mọi thứ đi đâu cũng được, như giấy tờ trên bàn. Hợp khi: nghĩ bằng hình, sắp đặt tự do Đặt làm mặc định Xem thử"'
+    - text: "E Bàn tự do Kéo mọi thứ đi đâu cũng được, như giấy tờ trên bàn. Hợp khi: nghĩ bằng hình, sắp đặt tự do Đặt làm mặc định"
+    - link "Xem thử":
+      - /url: "#/E"
+  - group "Khi mở bàn làm việc":
+    - text: ""
+    - radio "Luôn mở chế độ mặc định Mỗi lần vào đều bắt đầu ở cùng một kiểu bàn." [checked]
+    - text: Luôn mở chế độ mặc định Mỗi lần vào đều bắt đầu ở cùng một kiểu bàn.
+    - radio "Mở chế độ dùng gần nhất Tiếp tục đúng kiểu bàn bạn đang dùng lần trước."
+    - text: Mở chế độ dùng gần nhất Tiếp tục đúng kiểu bàn bạn đang dùng lần trước.
+  - heading "Đổi nhanh giữa các chế độ" [level=2]
+  - paragraph: "Dùng thanh chế độ ở đầu mỗi trang — chấm cam đánh dấu chế độ mặc định. Hoặc bấm phím tắt (Alt dùng được trên mọi trình duyệt):"
+  - text: ⌘1 / Alt+1 3 cột ⌘2 / Alt+2 Widget ⌘3 / Alt+3 Trợ lý ⌘4 / Alt+4 Kanban ⌘5 / Alt+5 Bàn tự do
+- status
+- status

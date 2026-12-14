@@ -1,0 +1,100 @@
+- banner:
+  - heading "Desk" [level=1]
+  - text: /Monday, December \d+/
+  - button "Search tasks, notes, links, chats… ⌘K"
+  - navigation "Desk mode":
+    - link "3 columns mode (default) — Alt+1":
+      - /url: "#/A"
+      - text: ""
+    - link "Widgets mode — Alt+2":
+      - /url: "#/B"
+    - link "Assistant mode — Alt+3":
+      - /url: "#/C"
+    - link "Kanban mode — Alt+4":
+      - /url: "#/D"
+    - link "Freeform desk mode — Alt+5":
+      - /url: "#/E"
+    - link "Settings (default mode, assistant, data…)":
+      - /url: "#/settings/modes"
+  - switch "Focus" [checked]
+  - button "Open the assistant": Assistant
+  - button "Talk to the assistant"
+  - 'button "Profile: You"'
+- main:
+  - region "Focusing":
+    - text: Focusing · Session 1
+    - link "Full screen":
+      - /url: "#/focus"
+    - heading "Plan the week" [level=2]
+    - text: Personal 0/2 steps
+    - timer /\d+:\d+ left/
+    - text: /left \/ \d+:\d+/
+    - button "Resume"
+    - button "Finish this task"
+    - button "+5 min"
+  - region "Tasks":
+    - heading "Tasks" [level=2]
+    - text: Today 0/2 done
+    - group "Filter by time":
+      - button "Today" [pressed]
+      - button "Upcoming"
+      - button "All"
+    - text: Add a new task
+    - textbox "Add a new task":
+      - /placeholder: Add a task… paste a link to attach it
+    - button "Add task (details)…"
+    - text: In progress · 0 Up next · 3
+    - 'button "Mark as done: Try dragging this task to “Doing” in Kanban mode"'
+    - button "Try dragging this task to “Doing” in Kanban mode"
+    - text: Learning Today
+    - button "Options for Try dragging this task to “Doing” in Kanban mode": ⋯
+    - 'button "Mark as done: Plan the week"'
+    - button "Plan the week"
+    - text: Personal Today Priority 0/2 steps
+    - list "Labels":
+      - listitem: Urgent
+    - button "Options for Plan the week": ⋯
+    - 'button "Mark as done: Add an API key for the assistant in Settings › AI model"'
+    - button "Add an API key for the assistant in Settings › AI model"
+    - text: Website Tomorrow
+    - button "Options for Add an API key for the assistant in Settings › AI model": ⋯
+    - button "Done · 0 Show"
+  - region "Notes":
+    - heading "Notes" [level=2]
+    - button "All 1"
+    - text: Quick note
+    - textbox "Quick note":
+      - /placeholder: Jot down an idea, paste a link…
+    - article:
+      - heading "Open note Welcome to your Desk" [level=3]:
+        - button "Open note Welcome to your Desk"
+      - img "Pinned"
+      - paragraph: All data stays in this browser. Go to Settings › Data to export a JSON backup.
+      - text: Personal Just now
+  - region "Shortcuts":
+    - heading "Shortcuts" [level=2]
+    - text: 3 items
+    - group "Filter shortcuts":
+      - button "All 3" [pressed]
+      - button "Web 3"
+      - button "Folder 0"
+      - button "App 0"
+    - text: Add shortcut
+    - textbox "Add shortcut":
+      - /placeholder: Paste a URL, folder or app URI…
+    - text: Web
+    - link "github.com github.com":
+      - /url: https://github.com
+    - button "Edit shortcut github.com"
+    - button "Delete shortcut github.com"
+    - link "mail.google.com mail.google.com":
+      - /url: https://mail.google.com
+    - button "Edit shortcut mail.google.com"
+    - button "Delete shortcut mail.google.com"
+    - link "calendar.google.com calendar.google.com":
+      - /url: https://calendar.google.com
+    - button "Edit shortcut calendar.google.com"
+    - button "Delete shortcut calendar.google.com"
+    - paragraph: Apps open by their address; folders copy their path.
+- status
+- status

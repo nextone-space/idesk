@@ -1,0 +1,35 @@
+- banner:
+  - link "Về bàn làm việc":
+    - /url: "#/A"
+  - text: Thông báo đang tắt
+  - 'button "Âm thanh: Tắt"'
+  - text: Phiên 1
+- main:
+  - region "Đồng hồ tập trung":
+    - img "Thời gian còn lại của phiên"
+    - timer: /\d+:\d+/
+    - text: đã tạm dừng
+    - button "Bắt đầu"
+    - button "+5 phút"
+    - button "Đặt lại"
+    - button "Xong việc"
+  - region "Lên kế hoạch tuần":
+    - text: Việc đang làm
+    - heading "Lên kế hoạch tuần" [level=1]
+    - text: "Cá nhân Ưu tiên Hạn: hôm nay Các bước nhỏ 0/2"
+    - button "Ghi 3 việc quan trọng nhất"
+    - button "Chọn giờ tập trung"
+    - text: Thêm bước
+    - textbox "Thêm bước":
+      - /placeholder: Thêm bước nhỏ…
+    - text: Ghi chú nhanh
+    - textbox "Ghi chú nhanh":
+      - /placeholder: Viết ra mọi thứ chợt nghĩ đến để đầu óc nhẹ nhõm…
+    - text: Tiếp theo Thử kéo việc này sang “Đang làm” ở chế độ Kanban · Hôm nay
+    - button "Chuyển sang"
+- text: Hỏi nhanh trợ lý
+- textbox "Hỏi nhanh trợ lý":
+  - /placeholder: Hỏi nhanh hoặc ghi lại ý — vẫn giữ Focus
+- button "Gửi cho trợ lý"
+- status
+- status

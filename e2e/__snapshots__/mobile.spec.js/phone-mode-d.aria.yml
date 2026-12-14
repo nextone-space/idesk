@@ -1,0 +1,78 @@
+- banner:
+  - heading "Bàn làm việc" [level=1]
+  - region "Đang tập trung":
+    - text: Lên kế hoạch tuần
+    - timer /Còn \d+:\d+/
+    - button "Tiếp tục"
+    - link "Toàn màn hình":
+      - /url: "#/focus"
+  - switch "Tập trung" [checked]
+  - navigation "Chế độ bàn làm việc":
+    - link "Chế độ 3 cột (mặc định) — Alt+1":
+      - /url: "#/A"
+    - link "Chế độ Widget — Alt+2":
+      - /url: "#/B"
+    - link "Chế độ Trợ lý — Alt+3":
+      - /url: "#/C"
+    - link "Chế độ Kanban — Alt+4":
+      - /url: "#/D"
+    - link "Chế độ Bàn tự do — Alt+5":
+      - /url: "#/E"
+    - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
+      - /url: "#/settings/modes"
+  - button "Mở trợ lý"
+  - button "Nói với trợ lý"
+  - 'button "Hồ sơ: Bạn"'
+  - button "Tìm kiếm (⌘K)"
+- main:
+  - paragraph: Nhấn để mở chi tiết. Alt + mũi tên trái/phải để chuyển cột, Alt + mũi tên lên/xuống để đổi thứ tự, hoặc dùng nút ⋯.
+  - region "Cần làm":
+    - heading "Cần làm" [level=2]
+    - text: "3"
+    - button "Thêm thẻ vào Cần làm"
+    - article:
+      - text: Học tập
+      - 'button "Di chuyển / tùy chọn: Thử kéo việc này sang “Đang làm” ở chế độ Kanban"': ⋯
+      - heading "Thử kéo việc này sang “Đang làm” ở chế độ Kanban" [level=3]:
+        - button "Thử kéo việc này sang “Đang làm” ở chế độ Kanban"
+      - text: Hôm nay
+    - article:
+      - text: Cá nhân Ưu tiên
+      - 'button "Di chuyển / tùy chọn: Lên kế hoạch tuần"': ⋯
+      - heading "Lên kế hoạch tuần" [level=3]:
+        - button "Lên kế hoạch tuần"
+      - list "Nhãn":
+        - listitem: Gấp
+      - text: Hôm nay 0/2
+    - article:
+      - text: Website
+      - 'button "Di chuyển / tùy chọn: Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"': ⋯
+      - heading "Thêm API key cho trợ lý ở Cài đặt › Mô hình AI" [level=3]:
+        - button "Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"
+      - text: Mai
+  - region "Đang làm":
+    - heading "Đang làm" [level=2]
+    - text: 0/3
+    - button "Thêm thẻ vào Đang làm"
+    - text: Thả thẻ vào đây
+  - region "Xong":
+    - heading "Xong" [level=2]
+    - text: "0"
+    - button "Thêm thẻ vào Xong"
+    - text: Thả thẻ vào đây
+  - complementary "Bảng phụ":
+    - tablist "Bảng phụ":
+      - tab "Ghi chú" [selected]
+      - tab "Lối tắt"
+    - tabpanel "Ghi chú":
+      - text: Ghi nhanh
+      - textbox "Ghi nhanh":
+        - /placeholder: Ghi nhanh một ý, dán link…
+      - article:
+        - heading "Mở ghi chú Chào mừng đến Bàn làm việc" [level=3]:
+          - button "Mở ghi chú Chào mừng đến Bàn làm việc"
+        - img "Đã ghim"
+        - paragraph: Mọi dữ liệu nằm trong trình duyệt này. Vào Cài đặt › Dữ liệu để xuất file JSON sao lưu.
+        - text: Cá nhân Vừa xong
+- status
+- status

@@ -1,0 +1,43 @@
+- complementary:
+  - link "Về bàn làm việc":
+    - /url: "#/A"
+  - navigation "Cài đặt":
+    - text: Bàn làm việc
+    - link "Chung":
+      - /url: "#/settings/general"
+    - link "Chế độ":
+      - /url: "#/settings/modes"
+    - link "Nhãn":
+      - /url: "#/settings/labels"
+    - link "Phím tắt":
+      - /url: "#/settings/shortcuts"
+    - link "Dữ liệu":
+      - /url: "#/settings/data"
+    - text: Trợ lý
+    - link "Mô hình AI":
+      - /url: "#/settings/llm"
+    - link "Giọng nói":
+      - /url: "#/settings/voice"
+    - link "Lịch sử hội thoại":
+      - /url: "#/settings/history"
+  - text: Bạn Dữ liệu cục bộ
+- main:
+  - text: Cài đặt
+  - heading "Dữ liệu" [level=1]
+  - paragraph: Dữ liệu chỉ nằm trong trình duyệt này. Xuất file JSON để sao lưu hoặc chuyển sang máy khác.
+  - region "Xuất dữ liệu":
+    - heading "Xuất dữ liệu" [level=2]
+    - text: "Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI. Hiện có: 3 việc · 1 ghi chú · 1 nhãn · 3 lối tắt."
+    - button "Tải bản sao lưu"
+  - region "Nhập dữ liệu":
+    - heading "Nhập dữ liệu" [level=2]
+    - text: Chọn một file sao lưu của Bàn làm việc. Bạn sẽ thấy trước những gì được thêm, trước khi nhập. Chọn file sao lưu…
+    - button "Chọn file sao lưu…"
+  - region "Xoá toàn bộ dữ liệu":
+    - heading "Xoá toàn bộ dữ liệu" [level=2]
+    - text: Xoá việc, ghi chú, nhãn, lối tắt, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).
+    - checkbox "Tôi hiểu dữ liệu hiện có sẽ bị xoá"
+    - text: Tôi hiểu dữ liệu hiện có sẽ bị xoá
+    - button "Xoá dữ liệu" [disabled]
+- status
+- status

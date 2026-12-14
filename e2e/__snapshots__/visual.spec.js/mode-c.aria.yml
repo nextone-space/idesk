@@ -1,0 +1,71 @@
+- banner:
+  - heading "Bàn làm việc" [level=1]
+  - text: /Thứ Hai, \d+ tháng \d+ · \d+:\d+/
+  - navigation "Chế độ bàn làm việc":
+    - link "Chế độ 3 cột (mặc định) — Alt+1":
+      - /url: "#/A"
+    - link "Chế độ Widget — Alt+2":
+      - /url: "#/B"
+    - link "Chế độ Trợ lý — Alt+3":
+      - /url: "#/C"
+      - text: ""
+    - link "Chế độ Kanban — Alt+4":
+      - /url: "#/D"
+    - link "Chế độ Bàn tự do — Alt+5":
+      - /url: "#/E"
+    - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
+      - /url: "#/settings/modes"
+  - switch "Tập trung" [checked]
+  - button "Mở trợ lý": Trợ lý
+  - button "Nói với trợ lý"
+  - 'button "Hồ sơ: Bạn"'
+- main:
+  - heading "Sáng nay bạn muốn xong việc gì?" [level=2]
+  - paragraph: Một ô duy nhất để hỏi, giao việc, ghi chú và tìm kiếm.
+  - text: Hỏi trợ lý
+  - combobox "Hỏi trợ lý"
+  - button "Nói với trợ lý"
+  - button "Gửi" [disabled]
+  - group "Chế độ":
+    - button "Hỏi trợ lý" [pressed]
+    - button "+ Tạo việc"
+    - button "+ Ghi chú"
+    - button "Tìm"
+    - text: "/Mẹo: dán link để đính kèm · “mai \\d+[hmsp]+” để đặt hạn/"
+  - region "Hôm nay":
+    - region "Đang tập trung":
+      - text: Đang tập trung Lên kế hoạch tuần
+      - timer /Còn \d+:\d+/
+      - button "Tiếp tục"
+      - progressbar "Tiến độ phiên"
+      - link "Vào chế độ Focus":
+        - /url: "#/focus"
+    - region "Việc còn lại":
+      - heading "Việc còn lại" [level=3]
+      - text: "3"
+      - 'button "Đánh dấu hoàn thành: Thử kéo việc này sang “Đang làm” ở chế độ Kanban"'
+      - button "Thử kéo việc này sang “Đang làm” ở chế độ Kanban"
+      - text: Hôm nay
+      - 'button "Đánh dấu hoàn thành: Lên kế hoạch tuần"'
+      - button "Lên kế hoạch tuần"
+      - text: Hôm nay
+      - 'button "Đánh dấu hoàn thành: Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"'
+      - button "Thêm API key cho trợ lý ở Cài đặt › Mô hình AI"
+      - text: Mai
+    - region "Ghi chú gần đây":
+      - heading "Ghi chú gần đây" [level=3]
+      - text: "1"
+      - article:
+        - heading "Chào mừng đến Bàn làm việc" [level=4]:
+          - button "Chào mừng đến Bàn làm việc"
+        - paragraph: Mọi dữ liệu nằm trong trình duyệt này. Vào Cài đặt › Dữ liệu để xuất file JSON sao lưu.
+  - text: Lối tắt
+  - link "github.com":
+    - /url: https://github.com
+  - link "mail.google.com":
+    - /url: https://mail.google.com
+  - link "calendar.google.com":
+    - /url: https://calendar.google.com
+  - button "+ Thêm"
+- status
+- status

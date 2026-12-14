@@ -1,0 +1,19 @@
+- dialog "Tìm kiếm nhanh":
+  - text: ""
+  - combobox "Tìm kiếm esc" [expanded]: ke hoach
+  - text: esc
+  - group "Lọc kết quả":
+    - button "Tất cả 1" [pressed]
+    - button "Việc 1"
+    - button "Ghi chú 0"
+    - button "Liên kết 0"
+    - button "Hội thoại 0"
+  - listbox:
+    - text: Việc
+    - 'option "Lên kế hoạch tuần Cá nhân · Hôm nay · Ưu tiên · #Gấp Mở ↵" [selected]'
+    - text: Hành động
+    - button "Tạo việc “ke hoach” Tab"
+    - button "Tạo ghi chú “ke hoach”"
+    - button "Hỏi trợ lý về “ke hoach” ⌘↵"
+  - text: ↑↓ Di chuyển ↵ Mở Tab Tạo mới ⌘↵ Hỏi trợ lý Tìm không cần dấu
+  - button "Xem phím tắt": "? Phím tắt"

@@ -1,0 +1,129 @@
+// The in-browser "server": runs the real modules with a fake localStorage.
+import test, { before, beforeEach } from 'node:test';
+import assert from 'node:assert';
+import { createServer } from 'vite';
+
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+
+let vite, api, AI_KEY, DB_KEY;
+before(async () => {
+  vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+  ({ api } = await vite.ssrLoadModule('/src/local/api.ts'));
+  ({ AI_KEY } = await vite.ssrLoadModule('/src/local/llm.ts'));
+  ({ DB_KEY } = await vite.ssrLoadModule('/src/local/db.ts'));
+});
+test.after(() => vite.close());
+beforeEach(() => store.clear());
+
+const state = () => api('GET', '/api/state');
+
+test('first visit is seeded and survives a reload', async () => {
+  const a = await state();
+  assert.equal(a.tasks.length, 3);
+  assert.ok(store.has(DB_KEY));
+  assert.deepEqual((await state()).tasks, a.tasks);
+});
+
+test('quick add pulls the link out of the title', async () => {
+  await api('POST', '/api/tasks', { title: 'Đọc https://example.com/bao-gia', quick: true });
+  const t = (await state()).tasks.at(-1);
+  assert.equal(t.title, 'Đọc');
+  assert.equal(t.links[0].url, 'https://example.com/bao-gia');
+});
+
+test('script addresses are refused', async () => {
+  await assert.rejects(api('POST', '/api/shortcuts', { raw: 'javascript:alert(1)' }));
+  await assert.rejects(api('POST', '/api/shortcuts', { raw: 'data:text/html,<script>1</script>' }));
+});
+
+test('focus: start, pause, finish', async () => {
+  const id = (await state()).tasks[0].id;
+  let f = await api('POST', '/api/focus', { action: 'start', taskId: id });
+  assert.equal(f.running, true);
+  f = await api('POST', '/api/focus', { action: 'pause' });
+  assert.equal(f.running, false);
+  f = await api('POST', '/api/focus', { action: 'finish' });
+  assert.equal(f.session, 2);
+  assert.equal((await state()).tasks.find((t) => t.id === id).status, 'done');
+});
+
+test('assistant without a key follows simple commands', async () => {
+  await api('POST', '/api/chat', { text: 'Nhắc mình gọi nhà in 9h mai' });
+  const s = await state();
+  const t = s.tasks.at(-1);
+  assert.equal(t.title, 'gọi nhà in');
+  assert.match(t.due, /T09:00$/);
+  assert.equal(s.messages.length, 2);
+});
+
+test('a pasted link gets buttons that work', async () => {
+  await api('POST', '/api/chat', { text: 'https://figma.com/file/abc' });
+  const msg = (await state()).messages.at(-1);
+  assert.deepEqual(msg.actions, ['task', 'note', 'shortcut']);
+  await api('POST', `/api/chat/${msg.id}/action`, { kind: 'shortcut' });
+  assert.ok((await state()).shortcuts.some((x) => x.uri === 'https://figma.com/file/abc'));
+});
+
+test('new session moves the conversation to history and can resume it', async () => {
+  await api('POST', '/api/chat', { text: 'còn việc gì?' });
+  await api('POST', '/api/chat/sessions');
+  assert.equal((await state()).messages[0].id, 'greeting');
+  const [old] = await api('GET', '/api/chat/sessions');
+  await api('POST', `/api/chat/sessions/${old.id}/resume`);
+  assert.equal((await state()).messages.length, 2);
+});
+
+test('export then replace restores the desk; the key is not exported', async () => {
+  await api('PUT', '/api/me/ai', { provider: 'anthropic', key: 'sk-ant-secret-1234' });
+  await api('POST', '/api/labels', { name: 'Khách A', color: 'blue' });
+  await api('PUT', '/api/settings', { 'desk.defaultMode': 'D' });
+  const backup = await api('GET', '/api/export');
+  assert.ok(!JSON.stringify(backup).includes('secret'));
+  const before_ = await state();
+
+  await api('POST', '/api/reset');
+  assert.equal((await state()).tasks.length, 0);
+  const dry = await api('POST', '/api/import?mode=replace&dryRun=1', backup);
+  assert.equal(dry.tables.tasks.added, 3);
+  assert.equal((await state()).tasks.length, 0, 'a dry run changes nothing');
+
+  await api('POST', '/api/import?mode=replace', backup);
+  const after = await state();
+  for (const k of ['tasks', 'notes', 'labels', 'shortcuts', 'settings']) assert.deepEqual(after[k], before_[k], k);
+  assert.ok(store.get(AI_KEY).includes('secret'), 'the key stays');
+});
+
+test('merge adds only what is new', async () => {
+  const backup = await api('GET', '/api/export');
+  const same = await api('POST', '/api/import?mode=merge', backup);
+  assert.equal(same.tables.tasks.added, 0);
+  assert.equal((await state()).tasks.length, 3);
+  await api('POST', '/api/reset');
+  await api('POST', '/api/import?mode=merge', backup);
+  assert.equal((await state()).tasks.length, 3);
+});
+
+test('a hostile file is cleaned up', async () => {
+  await assert.rejects(api('POST', '/api/import?mode=merge', { format: 'other' }));
+  await api('POST', '/api/import?mode=replace', {
+    format: 'simple-desk', version: 1,
+    data: {
+      tasks: [{ title: 'x', space: 'nope', links: [{ url: 'javascript:alert(1)' }], steps: 'no', labels: ['ghost'] }, null, 5],
+      shortcuts: [{ uri: 'javascript:alert(1)' }],
+      settings: { 'desk.defaultMode': 'Z', evil: 1 },
+    },
+  });
+  const s = await state();
+  assert.equal(s.tasks.length, 1);
+  assert.deepEqual([s.tasks[0].space, s.tasks[0].links, s.tasks[0].steps, s.tasks[0].labels], ['me', [], [], []]);
+  assert.equal(s.shortcuts.length, 0);
+  assert.equal(s.settings['desk.defaultMode'], 'A');
+  assert.equal(s.settings.evil, undefined);
+});
+
+test('damaged storage is reported, not overwritten', async () => {
+  store.set(DB_KEY, '{oops');
+  await assert.rejects(state());
+  assert.equal(store.get(DB_KEY), '{oops');
+});

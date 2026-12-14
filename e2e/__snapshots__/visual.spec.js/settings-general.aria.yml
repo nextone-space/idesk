@@ -1,0 +1,36 @@
+- complementary:
+  - link "Về bàn làm việc":
+    - /url: "#/A"
+  - navigation "Cài đặt":
+    - text: Bàn làm việc
+    - link "Chung":
+      - /url: "#/settings/general"
+    - link "Chế độ":
+      - /url: "#/settings/modes"
+    - link "Nhãn":
+      - /url: "#/settings/labels"
+    - link "Phím tắt":
+      - /url: "#/settings/shortcuts"
+    - link "Dữ liệu":
+      - /url: "#/settings/data"
+    - text: Trợ lý
+    - link "Mô hình AI":
+      - /url: "#/settings/llm"
+    - link "Giọng nói":
+      - /url: "#/settings/voice"
+    - link "Lịch sử hội thoại":
+      - /url: "#/settings/history"
+  - text: Bạn Dữ liệu cục bộ
+- main:
+  - text: Cài đặt
+  - heading "Chung" [level=1]
+  - paragraph: Tên hiển thị và ngôn ngữ giao diện.
+  - text: Tên hiển thị
+  - textbox "Tên hiển thị": Bạn
+  - button "Lưu"
+  - heading "Ngôn ngữ" [level=2]
+  - radiogroup "Ngôn ngữ":
+    - radio "Tiếng Việt" [checked]: VI
+    - radio "English": EN
+- status
+- status

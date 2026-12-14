@@ -1,0 +1,74 @@
+- complementary:
+  - link "Về bàn làm việc":
+    - /url: "#/A"
+  - navigation "Cài đặt":
+    - text: Bàn làm việc
+    - link "Chung":
+      - /url: "#/settings/general"
+    - link "Chế độ":
+      - /url: "#/settings/modes"
+    - link "Nhãn":
+      - /url: "#/settings/labels"
+    - link "Phím tắt":
+      - /url: "#/settings/shortcuts"
+    - link "Dữ liệu":
+      - /url: "#/settings/data"
+    - text: Trợ lý
+    - link "Mô hình AI":
+      - /url: "#/settings/llm"
+    - link "Giọng nói":
+      - /url: "#/settings/voice"
+    - link "Lịch sử hội thoại":
+      - /url: "#/settings/history"
+  - text: Bạn Dữ liệu cục bộ
+- main:
+  - text: Cài đặt
+  - heading "Mô hình AI" [level=1]
+  - paragraph: Trợ lý chạy bằng API key của bạn (Claude, OpenAI, Gemini). Không có key thì trợ lý chỉ hiểu vài lệnh đơn giản.
+  - region "Trợ lý đang dùng":
+    - heading "Trợ lý đang dùng" [level=2]
+    - status: Chưa có mô hình AI
+    - text: Chưa có key thì trợ lý chỉ hiểu vài lệnh đơn giản. Nhập API key bên dưới để dùng mô hình AI.
+  - form "API key của bạn":
+    - heading "API key của bạn" [level=2]
+    - text: "Dùng tài khoản của chính bạn ở Anthropic, OpenAI hoặc Google. Key lưu trong localStorage của trình duyệt này (không mã hoá): đừng nhập trên máy dùng chung. Key không nằm trong file xuất JSON."
+    - group "Nhà cung cấp":
+      - text: ""
+      - radiogroup:
+        - radio "Claude API" [checked]
+        - text: Claude API
+        - radio "OpenAI"
+        - text: OpenAI
+        - radio "Google Gemini"
+        - text: Google Gemini
+    - text: ""
+    - textbox "API key":
+      - /placeholder: sk-ant-…
+    - link "Lấy API key Claude API":
+      - /url: https://console.anthropic.com/settings/keys
+    - text: Model
+    - combobox "Model":
+      - option "Mặc định (claude-sonnet-5-5)" [selected]
+      - option "Claude Sonnet 5.5 — claude-sonnet-5-5"
+      - option "Claude Opus 5.5 — claude-opus-5-5"
+      - option "Claude Haiku 5.5 — claude-haiku-5-5"
+      - option "Claude Fable 5.2 — claude-fable-5-2"
+      - option "Model khác…"
+    - group "Mức suy nghĩ (effort)":
+      - text: ""
+      - radiogroup:
+        - radio "Mặc định" [checked]
+        - text: Mặc định
+        - radio "Thấp"
+        - text: Thấp
+        - radio "Vừa"
+        - text: Vừa
+        - radio "Cao"
+        - text: Cao
+        - radio "Rất cao"
+        - text: Rất cao
+        - radio "Tối đa"
+        - text: Tối đa
+    - button "Lưu" [disabled]
+- status
+- status
