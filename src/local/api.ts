@@ -5,7 +5,8 @@ import { ApiError, DB_KEY, emptyDb, expireFocus, load, newSession, nowIso, save,
 import * as desk from './desk';
 import { chat, currentSession, messageAction } from './assistant';
 import { complete, markChecked, modelOf, PROVIDERS, providerOf, readConfig, removeConfig, saveConfig } from './llm';
-import { exportData, importData } from './backup';
+import { exportData, importData, importDrawings } from './backup';
+import { allDrawings, replaceDrawings } from '../draw/storage';
 
 export { ApiError };
 
@@ -96,20 +97,32 @@ async function handle(method: string, path: string, query: URLSearchParams, body
   if (route === 'POST chat' && !a) return chat(body);
 
   // Recovery: must work even when the stored desk cannot be read.
-  if (route === 'POST reset') { save({ ...emptyDb(), rev: Date.now() }); return {}; }
+  // ?all=1 also removes the drawings; a damaged desk (LoadError) is reset without touching them.
+  if (route === 'POST reset') {
+    if (query.get('all') === '1') await replaceDrawings([]);
+    save({ ...emptyDb(), rev: Date.now() });
+    return {};
+  }
+
+  // Drawings are read first: nothing else may wait between load() and save().
+  const drawings = route === 'GET export' || route === 'POST import' ? await allDrawings() : [];
 
   const db = load();
   if (route === 'GET state') {
     if (expireFocus(db)) save(db);
     return stateOf(db);
   }
-  if (route === 'GET export') return exportData(db);
+  if (route === 'GET export') return exportData(db, drawings);
   if (route === 'POST import') {
     const mode = query.get('mode') === 'replace' ? 'replace' : 'merge';
     const dryRun = query.get('dryRun') === '1';
     const r = importData(db, body, mode);
-    if (!dryRun) save(r.db);
-    return { ...r.report, dryRun };
+    const d = importDrawings(drawings, body, mode);
+    if (!dryRun) {
+      save(r.db);
+      if (d.next) await replaceDrawings(d.next);
+    }
+    return { ...r.report, tables: { ...r.report.tables, drawings: d.count }, dryRun };
   }
   if (root === 'chat' && a === 'sessions') {
     if (method === 'GET' && !b) return db.sessions.filter((s) => s.messages.length).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(sessionInfo(db));

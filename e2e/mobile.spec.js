@@ -16,3 +16,13 @@ test('the page does not scroll sideways', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
   }
 });
+
+test('drawing board', async ({ page }) => {
+  await open(page);
+  await page.getByRole('link', { name: 'Bảng vẽ' }).click();
+  await page.locator('.excalidraw canvas').first().waitFor();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('draw.png');
+  await expect(page.locator('.draw-top')).toMatchAriaSnapshot({ name: 'phone-draw-header.aria.yml' });
+});

@@ -6,7 +6,7 @@ import { AssistantDrawer } from './components/Assistant';
 import { GlobalDialogs } from './components/TaskDialog';
 import { ShortcutsDialog } from './components/ShortcutsHelp';
 import { LoadError } from './components/LoadError';
-import { typingIn } from './shortcuts';
+import { typingIn, inCanvas } from './shortcuts';
 import { t } from '@ui/i18n';
 
 // Code splitting: each mode, the Focus screen and Settings are their own chunks, loaded when first opened.
@@ -16,6 +16,7 @@ const ModeC = lazy(() => import('./modes/ModeC').then((m) => ({ default: m.ModeC
 const ModeD = lazy(() => import('./modes/ModeD').then((m) => ({ default: m.ModeD })));
 const ModeE = lazy(() => import('./modes/ModeE').then((m) => ({ default: m.ModeE })));
 const FocusScreen = lazy(() => import('./components/FocusScreen').then((m) => ({ default: m.FocusScreen })));
+const DrawScreen = lazy(() => import('./draw/DrawScreen').then((m) => ({ default: m.DrawScreen })));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
 
 export function App() {
@@ -25,6 +26,8 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (!state) return;
       const mod = e.metaKey || e.ctrlKey;
+      // On the drawing canvas Ctrl+K (link) and ? (help) are Excalidraw's.
+      if (inCanvas(e.target) && ((mod && e.key.toLowerCase() === 'k') || e.key === '?')) return;
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); if (search.open) closeSearch(); else openSearch(); return; }
       // ⌘1–⌘5 (where the browser lets the page have them) and Alt+1–5 switch modes.
       if ((mod || e.altKey) && !e.shiftKey && /^[1-5]$/.test(e.key)) {
@@ -64,6 +67,7 @@ export function App() {
 
   let page;
   if (route.page === 'focus') page = <FocusScreen />;
+  else if (route.page === 'draw') page = <DrawScreen />;
   else if (route.page === 'settings') page = <SettingsScreen />;
   else {
     const m = route.page === 'mode' ? route.mode : mode;

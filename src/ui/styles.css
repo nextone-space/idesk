@@ -326,3 +326,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
   .topbar { flex-wrap: wrap !important; }
   .topbar-right { flex: 1 1 100% !important; justify-content: flex-end !important; }
 }
+
+/* The assistant and account buttons move to another row together. */
+.topbar-end { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 700px) { .topbar-end { gap: 6px; } }
+/* A tight top bar keeps to one row: the Focus switch drops its word (still read by screen readers). */
+@media (max-width: 1050px) { .focus-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (min-width: 1051px) and (max-width: 1200px) { .assistant-docked .focus-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

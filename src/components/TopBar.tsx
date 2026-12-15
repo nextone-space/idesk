@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { MODES, useDesk, focusOn, canAssistant, modesFor } from '../store';
 import type { ModeId } from '../types';
 import { longDate } from '../shared/dates.js';
-import { ISearch, ITarget, IChat, IMic, ModeIcon, ISliders } from './icons';
+import { ISearch, ITarget, IChat, IMic, ModeIcon, ISliders, ICanvas } from './icons';
 import { LogoMark } from '@ui/brand/Logo';
 import { UserMenu } from './UserMenu';
 import { t } from '@ui/i18n';
@@ -30,6 +30,10 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
             </a>
           );
         })}
+        <a href="#/draw" onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')}>
+          <ICanvas />
+          <span aria-hidden className="clamp1">{t('Vẽ')}</span>
+        </a>
         <a href="#/settings/modes" onClick={(e) => { e.preventDefault(); go({ page: 'settings', section: 'modes' }); }} aria-label={t('Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)')}>
           <ISliders />
           <span aria-hidden className="clamp1">{t('Cài đặt')}</span>
@@ -54,6 +58,10 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
         );
       })}
       <span aria-hidden style={{ width: 1, height: 20, background: 'var(--line)', margin: '0 2px' }} />
+      <a href="#/draw" onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')} title={t('Bảng vẽ')}
+        style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9, color: 'var(--muted)' }}>
+        <ICanvas />
+      </a>
       <a href="#/settings/modes" onClick={(e) => { e.preventDefault(); go({ page: 'settings', section: 'modes' }); }} aria-label={t('Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)')} title={t('Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)')}
         style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9, color: 'var(--muted)' }}>
         <ISliders />
@@ -71,7 +79,7 @@ export function FocusSwitch({ compact: compactProp = false }: { compact?: boolea
     <button type="button" role="switch" aria-checked={on} aria-label={compact ? t('Tập trung') : undefined} onClick={() => act.setSetting('desk.focusOn', on ? '0' : '1')} title={t('Bật/tắt phần Đang tập trung')}
       className="btn" style={{ padding: compact ? '0 10px' : '0 12px 0 14px', gap: 10 }}>
       <ITarget style={{ color: '#D9801A' }} />
-      {!compact && t('Tập trung')}
+      {!compact && <span className="focus-label">{t('Tập trung')}</span>}
       <span aria-hidden style={{ position: 'relative', display: 'block', width: 34, height: 20, borderRadius: 999, background: on ? 'var(--amber-ink)' : '#A9A69C', transition: 'background 120ms' }}>
         <span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.25)', transition: 'left 120ms' }} />
       </span>
@@ -147,8 +155,10 @@ export function TopBar({ mode, compact = false, extra }: { mode: ModeId; compact
         {extra}
         <ModeSwitcher current={mode} />
         <FocusSwitch compact={compact} />
-        <AssistantButtons compact={compact} />
-        <UserMenu />
+        <span className="topbar-end">
+          <AssistantButtons compact={compact} />
+          <UserMenu />
+        </span>
       </div>
     </header>
   );

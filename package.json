@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@fontsource/be-vietnam-pro": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -81,8 +81,10 @@ function Header() {
       <div className="topbar-right" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
         <ModeSwitcher current="D" />
         <FocusSwitch />
-        <AssistantButtons compact />
-        <UserMenu />
+        <span className="topbar-end">
+          <AssistantButtons compact />
+          <UserMenu />
+        </span>
       </div>
     </header>
   );

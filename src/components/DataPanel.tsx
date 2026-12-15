@@ -1,6 +1,7 @@
 // Cài đặt › Dữ liệu (#/settings/data): export everything as JSON, or import a file (merge or replace),
 // with a dry run first so the user sees what will be added before anything changes.
 import { useEffect, useId, useState } from 'react';
+import { allDrawings } from '../draw/storage';
 import { api, useDesk } from '../store';
 import { ICheck } from './icons';
 import { t, tx, localeTag } from '@ui/i18n';
@@ -13,7 +14,7 @@ type Table = keyof Report['tables'];
 // tx(): translated where shown, with t(LABEL[table]).
 const LABEL: Record<Table, string> = {
   labels: tx('Nhãn'), tasks: tx('Việc'), steps: tx('Bước nhỏ'), notes: tx('Ghi chú'), links: tx('Link'), shortcuts: tx('Lối tắt'),
-  chat_sessions: tx('Phiên hội thoại'), messages: tx('Tin nhắn'),
+  chat_sessions: tx('Phiên hội thoại'), messages: tx('Tin nhắn'), drawings: tx('Bản vẽ'),
 };
 const TABLES = Object.keys(LABEL) as Table[];
 const stamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -32,8 +33,12 @@ export function DataPanel() {
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   };
 
+  // How many drawings (they are not part of the desk state). Read again after an import or a reset.
+  const [drawings, setDrawings] = useState(0);
+  useEffect(() => { allDrawings().then((d) => setDrawings(d.length), () => {}); }, [state?.rev]);
+
   const counts = state ? [
-    t('{n} việc', { n: state.tasks.length }), t('{n} ghi chú', { n: state.notes.length }), t('{n} nhãn', { n: state.labels.length }), t('{n} lối tắt', { n: state.shortcuts.length }),
+    t('{n} việc', { n: state.tasks.length }), t('{n} ghi chú', { n: state.notes.length }), t('{n} nhãn', { n: state.labels.length }), t('{n} lối tắt', { n: state.shortcuts.length }), t('{n} bản vẽ', { n: drawings }),
   ].join(' · ') : '';
 
   return (
@@ -41,7 +46,7 @@ export function DataPanel() {
       <section className="card" aria-labelledby="exp-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 id="exp-h" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('Xuất dữ liệu')}</h2>
         <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>
-          {t('Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI.')}
+          {t('Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, bản vẽ, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI.')}
         </span>
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('Hiện có: {counts}.', { counts })}</span>
         <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={exportJson}>{t('Tải bản sao lưu')}</button>
@@ -116,7 +121,7 @@ function ImportCard() {
         <fieldset style={{ margin: 0, padding: 0, border: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <legend style={{ fontWeight: 500, marginBottom: 6 }}>{t('Cách nhập')}</legend>
           {([['merge', t('Gộp vào dữ liệu hiện có'), t('Chỉ thêm những mục chưa có; mục trùng được bỏ qua. Giữ cài đặt hiện tại.')],
-            ['replace', t('Thay thế toàn bộ'), t('Xoá việc, ghi chú, lối tắt, hội thoại và cài đặt hiện có rồi nạp bản sao lưu. API key được giữ.')]] as const).map(([v, label, hint]) => (
+            ['replace', t('Thay thế toàn bộ'), t('Xoá việc, ghi chú, lối tắt, bản vẽ, hội thoại và cài đặt hiện có rồi nạp bản sao lưu. API key được giữ.')]] as const).map(([v, label, hint]) => (
             <label key={v} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', padding: '4px 0' }}>
               <input type="radio" name="import-mode" checked={mode === v} onChange={() => setMode(v)} style={{ width: 18, height: 18, marginTop: 2, accentColor: 'var(--cobalt)' }} />
               <span style={{ display: 'flex', flexDirection: 'column' }}>
@@ -159,14 +164,14 @@ function ResetCard() {
   const { toast } = useDesk();
   const [confirm, setConfirm] = useState(false);
   const reset = async () => {
-    await api('POST', '/api/reset');
+    await api('POST', '/api/reset?all=1');
     setConfirm(false);
     toast(t('Đã xoá toàn bộ dữ liệu'));
   };
   return (
     <section className="card" aria-labelledby="reset-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h2 id="reset-h" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('Xoá toàn bộ dữ liệu')}</h2>
-      <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>{t('Xoá việc, ghi chú, nhãn, lối tắt, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).')}</span>
+      <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>{t('Xoá việc, ghi chú, nhãn, lối tắt, bản vẽ, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).')}</span>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} style={{ width: 18, height: 18 }} />
         {t('Tôi hiểu dữ liệu hiện có sẽ bị xoá')}

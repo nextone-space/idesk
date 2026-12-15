@@ -1,0 +1,18 @@
+.draw-screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); }
+.draw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.draw-top h1 { margin: 0 8px 0 4px; font-size: 18px; white-space: nowrap; }
+.draw-top .btn { height: 40px; min-width: 40px; gap: 8px; }
+.draw-select, .draw-name { height: 40px; min-width: 0; max-width: 200px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.draw-delete { color: #A12020; }
+.draw-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.draw-canvas { flex: 1; min-height: 0; position: relative; }
+.draw-status { position: absolute; z-index: 5; right: 64px; bottom: 16px; padding: 4px 10px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(40,36,24,.12); font-size: 12px; color: var(--muted); pointer-events: none; }
+/* The shape library is not kept between visits and its website returns through the #hash this app routes with. */
+.draw-canvas .default-sidebar-trigger { display: none; }
+
+@media (max-width: 700px) {
+  .draw-top { gap: 6px; padding: 8px 10px; }
+  .draw-top h1, .draw-wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .draw-select, .draw-name { flex: 1 1 90px; }
+  .draw-status { right: 10px; bottom: 72px; }
+}

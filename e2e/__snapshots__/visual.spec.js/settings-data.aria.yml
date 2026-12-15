@@ -27,7 +27,7 @@
   - paragraph: Dữ liệu chỉ nằm trong trình duyệt này. Xuất file JSON để sao lưu hoặc chuyển sang máy khác.
   - region "Xuất dữ liệu":
     - heading "Xuất dữ liệu" [level=2]
-    - text: "Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI. Hiện có: 3 việc · 1 ghi chú · 1 nhãn · 3 lối tắt."
+    - text: "Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, bản vẽ, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI. Hiện có: 3 việc · 1 ghi chú · 1 nhãn · 3 lối tắt · 0 bản vẽ."
     - button "Tải bản sao lưu"
   - region "Nhập dữ liệu":
     - heading "Nhập dữ liệu" [level=2]
@@ -35,7 +35,7 @@
     - button "Chọn file sao lưu…"
   - region "Xoá toàn bộ dữ liệu":
     - heading "Xoá toàn bộ dữ liệu" [level=2]
-    - text: Xoá việc, ghi chú, nhãn, lối tắt, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).
+    - text: Xoá việc, ghi chú, nhãn, lối tắt, bản vẽ, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).
     - checkbox "Tôi hiểu dữ liệu hiện có sẽ bị xoá"
     - text: Tôi hiểu dữ liệu hiện có sẽ bị xoá
     - button "Xoá dữ liệu" [disabled]

@@ -49,3 +49,6 @@ export function typingIn(target: EventTarget | null): boolean {
   if (!el || !el.tagName) return false;
   return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
 }
+
+/** Is the key meant for the drawing canvas? */
+export const inCanvas = (target: EventTarget | null) => target instanceof Element && !!target.closest('.excalidraw');

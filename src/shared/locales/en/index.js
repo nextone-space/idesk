@@ -6,5 +6,6 @@ import web from './web.js';
 import webModes from './web-modes.js';
 import settings from './settings.js';
 import local from './local.js';
+import draw from './draw.js';
 
-export default { ...shared, ...ui, ...settings, ...web, ...webModes, ...local };
+export default { ...shared, ...ui, ...settings, ...web, ...webModes, ...local, ...draw };

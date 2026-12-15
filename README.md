@@ -1,6 +1,6 @@
 # Bàn làm việc (simple-desk)
 
-Việc cần làm, ghi chú, lối tắt, Focus (Pomodoro) và trợ lý, xem theo 5 chế độ. **Không có backend**: mọi thứ chạy
+Việc cần làm, ghi chú, lối tắt, Focus (Pomodoro), bảng vẽ và trợ lý, xem theo 5 chế độ. **Không có backend**: mọi thứ chạy
 trong trình duyệt và lưu ở `localStorage`. Giao diện lấy từ client web của idesk.
 
 ## Chạy
@@ -31,9 +31,19 @@ commit trong `e2e/__snapshots__/`:
 | `simple-desk.db` | việc, ghi chú, nhãn, lối tắt, hội thoại, cài đặt, focus |
 | `simple-desk.ai` | nhà cung cấp, model và **API key** (không bao giờ nằm trong file xuất) |
 | `idesk.locale` | ngôn ngữ giao diện |
+| `simple-desk.draw.last` | bản vẽ mở gần nhất |
+
+Bản vẽ (kèm ảnh dán vào) nằm trong IndexedDB `simple-desk.draw`, vì dễ vượt vài MB của `localStorage`.
 
 Dữ liệu gắn với một trình duyệt và một địa chỉ (origin): xoá dữ liệu trình duyệt là mất. **Cài đặt › Dữ liệu** có
 xuất JSON, nhập (gộp hoặc thay thế, có xem trước) và xoá toàn bộ. File sao lưu của idesk bản có server không nhập được.
+
+## Bảng vẽ
+
+`#/draw` (nút cạnh các chế độ) là [Excalidraw](https://github.com/excalidraw/excalidraw). Có nhiều bản vẽ; mỗi bản
+tự lưu khi vẽ. Hai tab cùng mở một bản vẽ được gộp theo từng hình. Font của Excalidraw đi kèm bản build
+(`dist/excalidraw/fonts/`, khoảng 14 MB, chỉ tải font nào cần) nên không gọi CDN. Menu của Excalidraw hiện tiếng Anh
+khi app để tiếng Việt: bản dịch tiếng Việt của thư viện chưa đủ để nó bật. Thư viện hình mẫu bị ẩn.
 
 ## Trợ lý
 
@@ -65,6 +75,7 @@ Thêm ngôn ngữ: thêm vào `LOCALES`, `LOCALE_NAMES`, `LOCALE_TAGS` trong `sr
 
 ```
 src/local/    “server” trong trình duyệt: api.ts (định tuyến), db.ts (lưu trữ), desk.ts, assistant.ts, llm.ts, backup.ts
+src/draw/     bảng vẽ: DrawScreen.tsx (Excalidraw), storage.ts (IndexedDB)
 src/          store.tsx, components/, modes/ (A–E), voice/
 src/ui/       CSS, icon, i18n cho React
 src/shared/   nhận diện link, ngày, nhãn, bản dịch

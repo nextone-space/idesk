@@ -189,8 +189,10 @@ export function ModeB() {
           </button>
           <ModeSwitcher current="B" />
           <FocusSwitch />
-          <AssistantButtons compact />
-          <UserMenu />
+          <span className="topbar-end">
+            <AssistantButtons compact />
+            <UserMenu />
+          </span>
         </div>
       </header>
 

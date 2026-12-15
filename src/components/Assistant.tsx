@@ -9,6 +9,7 @@ import { SHORTCUT_LOOK } from '../shared/links.js';
 import { IChat, IClose, IMic, IMute, IArrowR, ISpeaker, IStop, ISliders, IPen, IDock } from './icons';
 import { t, tx } from '@ui/i18n';
 import { useCanDock } from '../usePhone';
+import { inCanvas } from '../shortcuts';
 import { startWebSpeech, speak, type VoiceSession } from '../voice/recorder';
 
 const ACTION_LABEL: Record<string, string> = { task: tx('Gắn vào việc đang làm'), note: tx('Lưu thành ghi chú'), shortcut: tx('Lưu vào Lối tắt') };
@@ -194,7 +195,7 @@ export function AssistantDrawer() {
 
   useEffect(() => {
     if (!assistant.open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (voice.listening) voice.cancel(); else if (!docked) setAssistantOpen(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !inCanvas(e.target)) { if (voice.listening) voice.cancel(); else if (!docked) setAssistantOpen(false); } };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
   }, [assistant.open, voice, setAssistantOpen, docked]);

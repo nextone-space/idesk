@@ -208,8 +208,10 @@ export function ModeC() {
           <span className="c-time" style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{timeText}</span>
           <ModeSwitcher current="C" />
           <FocusSwitch />
-          <AssistantButtons />
-          <UserMenu />
+          <span className="topbar-end">
+            <AssistantButtons />
+            <UserMenu />
+          </span>
         </div>
       </header>
 

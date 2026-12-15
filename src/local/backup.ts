@@ -4,20 +4,21 @@ import { t } from '../shared/i18n.js';
 import { buildShortcut, SPACE_IDS, SHORTCUT_LOOK } from '../shared/links.js';
 import { cleanLabelName, labelKey, LABEL_COLOR_IDS, DEFAULT_LABEL_COLOR } from '../shared/labels.js';
 import type { Label, Link, Message, Note, Shortcut, Task } from '../types';
+import type { Drawing, StoredElement, StoredFile } from '../draw/storage';
 import { ApiError, DB_VERSION, emptyDb, linkFrom, newFocus, nowIso, safeUrl, uid, DEFAULT_SETTINGS, type DB, type Session } from './db';
 
 export const FORMAT = 'simple-desk';
-type Table = 'labels' | 'tasks' | 'steps' | 'notes' | 'links' | 'shortcuts' | 'chat_sessions' | 'messages';
+type Table = 'labels' | 'tasks' | 'steps' | 'notes' | 'links' | 'shortcuts' | 'chat_sessions' | 'messages' | 'drawings';
 export interface Report { mode: 'merge' | 'replace'; dryRun: boolean; tables: Record<Table, { inFile: number; added: number; skipped: number }>; settings: number }
 
-export function exportData(db: DB) {
+export function exportData(db: DB, drawings: Drawing[]) {
   const { version: _v, rev: _r, ...data } = db;
   return {
     format: FORMAT,
     version: DB_VERSION,
     exportedAt: nowIso(),
-    counts: { tasks: db.tasks.length, notes: db.notes.length, labels: db.labels.length, shortcuts: db.shortcuts.length },
-    data,
+    counts: { tasks: db.tasks.length, notes: db.notes.length, labels: db.labels.length, shortcuts: db.shortcuts.length, drawings: drawings.length },
+    data: { ...data, drawings },
   };
 }
 
@@ -88,16 +89,37 @@ function settings(v: unknown): Record<string, unknown> {
   return out;
 }
 
+const SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'freedraw', 'text', 'image', 'frame', 'magicframe', 'embeddable', 'iframe'];
+
+/** Excalidraw repairs elements and sanitizes their links when a drawing is opened; here only what would break storage is dropped. */
+function drawing(x: Obj): Drawing {
+  const createdAt = iso(x.createdAt);
+  const elements = list(x.elements).filter((e) => typeof e.id === 'string' && SHAPES.includes(e.type as string)) as StoredElement[];
+  const files = Object.entries(isObj(x.files) ? x.files : {}).flatMap(([k, f]) =>
+    (isObj(f) && typeof f.dataURL === 'string' && /^data:image\/[\w.+-]+[;,]/.test(f.dataURL) ? [[k, f as unknown as StoredFile] as const] : []));
+  const view = isObj(x.view) ? x.view : {};
+  return { id: id(x.id), name: str(x.name, 80).trim() || t('Không tên'), pos: num(x.pos, 0), createdAt, updatedAt: iso(x.updatedAt, createdAt), elements, files: Object.fromEntries(files), view };
+}
+
+/** null: the drawings stay as they are (a backup made before there were drawings). */
+export function importDrawings(current: Drawing[], file: unknown, mode: 'merge' | 'replace') {
+  const data = isObj(file) && isObj(file.data) ? file.data : {};
+  const inFile = list(data.drawings).map(drawing);
+  const added = mode === 'replace' ? inFile : inFile.filter((d) => !current.some((c) => c.id === d.id));
+  const next = !Array.isArray(data.drawings) ? null : mode === 'replace' ? added : [...current, ...added];
+  return { next, count: { inFile: inFile.length, added: added.length, skipped: inFile.length - added.length } };
+}
+
 /** Merge or replace. Returns the new desk and what changed; `db` itself is not touched. */
-export function importData(db: DB, file: unknown, mode: 'merge' | 'replace'): { db: DB; report: Omit<Report, 'dryRun'> } {
+export function importData(db: DB, file: unknown, mode: 'merge' | 'replace'): { db: DB; report: Omit<Report, 'dryRun' | 'tables'> & { tables: Omit<Report['tables'], 'drawings'> } } {
   if (!isObj(file) || file.format !== FORMAT || !isObj(file.data)) throw new ApiError(t('File này không phải bản sao lưu của Bàn làm việc.'));
   if (num(file.version, 0) > DB_VERSION) throw new ApiError(t('Bản sao lưu được tạo bởi phiên bản mới hơn.'));
   const data = file.data;
 
   const next: DB = mode === 'merge' ? structuredClone(db) : { ...emptyDb(), name: str(data.name, 80) || db.name, sessions: [], rev: db.rev };
   const tables = Object.fromEntries((['labels', 'tasks', 'steps', 'notes', 'links', 'shortcuts', 'chat_sessions', 'messages'] as Table[])
-    .map((k) => [k, { inFile: 0, added: 0, skipped: 0 }])) as Report['tables'];
-  const count = (k: Table, inFile: number, added: number) => { tables[k].inFile += inFile; tables[k].added += added; tables[k].skipped += inFile - added; };
+    .map((k) => [k, { inFile: 0, added: 0, skipped: 0 }])) as Record<Exclude<Table, 'drawings'>, Report['tables'][Table]>;
+  const count = (k: Exclude<Table, 'drawings'>, inFile: number, added: number) => { tables[k].inFile += inFile; tables[k].added += added; tables[k].skipped += inFile - added; };
 
   // Labels: the same name counts as the same label; `ids` maps file ids to desk ids.
   const ids = new Map<string, string>(next.labels.map((l) => [l.id, l.id]));
@@ -114,7 +136,7 @@ export function importData(db: DB, file: unknown, mode: 'merge' | 'replace'): { 
   }
   next.labels.sort((a, b) => a.pos - b.pos);
 
-  const add = <T extends { id: string }>(k: Table, target: T[], incoming: T[], same?: (a: T, b: T) => boolean) => {
+  const add = <T extends { id: string }>(k: Exclude<Table, 'drawings'>, target: T[], incoming: T[], same?: (a: T, b: T) => boolean) => {
     const added: T[] = [];
     for (const item of incoming) {
       if (target.some((x) => x.id === item.id || same?.(x, item))) continue;

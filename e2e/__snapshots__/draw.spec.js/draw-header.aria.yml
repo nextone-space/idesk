@@ -1,0 +1,10 @@
+- button "Quay lại 3 cột gọn"
+- heading "Bảng vẽ" [level=1]
+- combobox "Chọn bản vẽ":
+  - option "Bản vẽ 1" [selected]
+- textbox "Tên bản vẽ": Bản vẽ 1
+- button "Bản vẽ mới"
+- button "Xoá bản vẽ"
+- button "Mở trợ lý"
+- button "Nói với trợ lý"
+- 'button "Hồ sơ: Bạn"'

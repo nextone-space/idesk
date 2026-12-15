@@ -28,11 +28,12 @@ export const MODES: ModeInfo[] = [
 
 export const SETTINGS_SECTIONS = ['modes', 'general', 'labels', 'shortcuts', 'data', 'llm', 'voice', 'history'] as const;
 export type SettingsSection = typeof SETTINGS_SECTIONS[number];
-export type Route = { page: 'mode'; mode: ModeId } | { page: 'focus' } | { page: 'settings'; section: SettingsSection };
+export type Route = { page: 'mode'; mode: ModeId } | { page: 'focus' } | { page: 'draw' } | { page: 'settings'; section: SettingsSection };
 
 function parseHash(): Route | null {
   const h = window.location.hash.replace(/^#\/?/, '');
   if (h === 'focus') return { page: 'focus' };
+  if (h === 'draw') return { page: 'draw' };
   // #/settings/<section>
   const a = /^settings(?:\/([a-z]+))?$/.exec(h);
   if (a) return { page: 'settings', section: (SETTINGS_SECTIONS as readonly string[]).includes(a[1]) ? a[1] as SettingsSection : 'modes' };

@@ -14,6 +14,8 @@
       - /url: "#/D"
     - link "Freeform desk mode — Alt+5":
       - /url: "#/E"
+    - link "Drawing board":
+      - /url: "#/draw"
     - link "Settings (default mode, assistant, data…)":
       - /url: "#/settings/modes"
   - switch "Focus" [checked]

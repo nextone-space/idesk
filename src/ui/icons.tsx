@@ -24,6 +24,7 @@ export const ILink = ({ size = 12, sw = 2.2, ...r }: P) => <svg {...base(size, s
 export const IPin = ({ size = 14, sw = 2, ...r }: P) => <svg {...base(size, sw, r)}><path d="M12 17v4M8 3h8l-1 6 3 3H6l3-3z" /></svg>;
 export const IPen = ({ size = 17, sw = 1.8, ...r }: P) => <svg {...base(size, sw, r)}><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>;
 export const IDock = ({ size = 18, sw = 1.8, ...r }: P) => <svg {...base(size, sw, r)}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></svg>;
+export const ICanvas = ({ size = 17, sw = 1.8, ...r }: P) => <svg {...base(size, sw, r)}><rect x="3" y="3" width="8" height="8" rx="1.5" /><circle cx="17" cy="17" r="4" /><path d="M14 4l6 3-6 3z" /><path d="M4 20c2-5 4 1 6-4" /></svg>;
 export const IClose = ({ size = 18, sw = 2, ...r }: P) => <svg {...base(size, sw, r)}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const IGlobe = ({ size = 17, sw = 1.8, ...r }: P) => <svg {...base(size, sw, r)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>;
 export const IFolder = ({ size = 17, sw = 1.8, ...r }: P) => <svg {...base(size, sw, r)}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>;

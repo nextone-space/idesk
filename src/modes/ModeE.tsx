@@ -527,8 +527,10 @@ function DeskTopBar({ onSearch }: { onSearch: () => void }) {
       <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>
         <div style={{ pointerEvents: 'auto' }}><ModeSwitcher current="E" /></div>
         <div style={{ pointerEvents: 'auto' }}><FocusSwitch /></div>
-        <div style={{ pointerEvents: 'auto' }}><AssistantButtons floating /></div>
-        <div style={{ pointerEvents: 'auto' }}><UserMenu floating /></div>
+        <div className="topbar-end" style={{ pointerEvents: 'auto', gap: 12 }}>
+          <AssistantButtons floating />
+          <UserMenu floating />
+        </div>
       </div>
     </header>
   );

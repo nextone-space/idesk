@@ -127,3 +127,34 @@ test('damaged storage is reported, not overwritten', async () => {
   await assert.rejects(state());
   assert.equal(store.get(DB_KEY), '{oops');
 });
+
+test('drawings travel with the backup; a LoadError reset keeps them', async () => {
+  const { putDrawing, allDrawings, newDrawing, saveScene, mergeElements } = await vite.ssrLoadModule('/src/draw/storage.ts');
+  const d = newDrawing('Sơ đồ');
+  d.elements = [{ id: 'r1', type: 'rectangle', version: 1 }];
+  await putDrawing(d);
+  const file = await api('GET', '/api/export');
+  assert.equal(file.data.drawings[0].name, 'Sơ đồ');
+
+  await api('POST', '/api/reset');
+  assert.equal((await allDrawings()).length, 1);
+  await api('POST', '/api/reset?all=1');
+  assert.equal((await allDrawings()).length, 0);
+  const report = await api('POST', '/api/import?mode=merge', file);
+  assert.equal(report.tables.drawings.added, 1);
+  assert.deepEqual((await allDrawings())[0].elements, d.elements);
+
+  // A backup from before there were drawings leaves them alone, even on "replace".
+  delete file.data.drawings;
+  await api('POST', '/api/import?mode=replace', file);
+  assert.equal((await allDrawings()).length, 1);
+
+  // Saving merges by version; a picture that is not an image data URL is not imported.
+  await saveScene(d.id, { elements: [{ id: 'r1', type: 'rectangle', version: 3, isDeleted: true }], files: {}, view: {} });
+  await saveScene(d.id, { elements: [{ id: 'r1', type: 'rectangle', version: 2 }], files: {}, view: {} });
+  assert.equal((await allDrawings())[0].elements[0].isDeleted, true);
+  assert.equal(mergeElements([{ id: 'a', type: 'line', version: 2 }], [{ id: 'b', type: 'line', version: 1 }]).length, 2);
+  await api('POST', '/api/import?mode=replace', { format: 'simple-desk', version: 1, data: { drawings: [{ id: 'x', name: 'x', elements: [{ id: 'e', type: 'script' }], files: { f: { dataURL: 'javascript:alert(1)' } } }] } });
+  const [x] = await allDrawings();
+  assert.deepEqual([x.elements, x.files], [[], {}]);
+});

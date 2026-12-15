@@ -16,6 +16,8 @@
     - link "Chế độ Bàn tự do — Alt+5":
       - /url: "#/E"
       - text: ""
+    - link "Bảng vẽ":
+      - /url: "#/draw"
     - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
       - /url: "#/settings/modes"
   - switch "Tập trung" [checked]

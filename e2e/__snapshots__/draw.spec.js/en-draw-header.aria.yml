@@ -1,0 +1,10 @@
+- button "Back to Compact 3 columns"
+- heading "Drawing board" [level=1]
+- combobox "Choose a drawing":
+  - option "Drawing 1" [selected]
+- textbox "Drawing name": Drawing 1
+- button "New drawing"
+- button "Delete drawing"
+- button "Open the assistant"
+- button "Talk to the assistant"
+- 'button "Profile: You"'
