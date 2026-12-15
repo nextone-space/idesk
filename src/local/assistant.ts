@@ -6,7 +6,7 @@ import { parseLink, stripLink, fold, SHORTCUT_LOOK } from '../shared/links.js';
 import type { LinkPreview, Message } from '../types';
 import { load, save, nowIso, uid, linkFrom, ApiError, type DB, type Session } from './db';
 import { addTask, addNote, addShortcut, updateTask, focusAction, attachLink } from './desk';
-import { complete, readConfig, type AiConfig, type ChatTurn } from './llm';
+import { complete, readConfig, type AiConfig, type ChatTurn, type Trace } from './llm';
 import { parseDueText } from './due';
 import { DRAW_SCHEMA, type CanvasPort, type CanvasView, type DrawOp } from '../draw/ops';
 
@@ -167,6 +167,13 @@ function push(session: Session, m: Partial<Message> & Pick<Message, 'role' | 'te
   session.updatedAt = at;
 }
 
+/** Raw exchanges are kept only when the user turned on "desk.saveTrace". They are big (system prompt + canvas): only the newest few stay in the one localStorage entry. */
+const KEEP_TRACES = 20;
+function pruneTraces(db: DB) {
+  const all = db.sessions.flatMap((s) => s.messages).filter((m) => m.trace).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  for (const m of all.slice(KEEP_TRACES)) delete m.trace;
+}
+
 /** canvas: the drawing open while the message was sent, if any. */
 export async function chat(body: { text?: unknown; voiceDur?: unknown; canvas?: CanvasPort | null }): Promise<{ llm: { error: string | null } }> {
   const text = String(body.text ?? '').trim().slice(0, 8000);
@@ -185,15 +192,21 @@ export async function chat(body: { text?: unknown; voiceDur?: unknown; canvas?: 
   const canvas = body.canvas ?? null;
   let llm: Reply | null = null;
   let error: string | null = null;
+  let trace: Trace | null = null;
   if (!link && config) {
-    try { llm = parseReply((await complete(config, systemPrompt(db, canvas?.describe() ?? null), turnsOf(session.messages), canvas ? WITH_CANVAS : SCHEMA)).text); }
-    catch (e) { error = (e as Error).message; }
+    try {
+      const c = await complete(config, systemPrompt(db, canvas?.describe() ?? null), turnsOf(session.messages), canvas ? WITH_CANVAS : SCHEMA);
+      trace = c.trace;
+      llm = parseReply(c.text);
+    } catch (e) { error = (e as Error).message; trace ??= (e as { trace?: Trace }).trace ?? null; }
   }
 
   // The drawing first: nothing may wait between load() and save() below.
   let drawn = '';
+  let drawResult: { done: number; failed: number } | null = null;
   if (llm?.draw.length && canvas) {
     const r = await canvas.apply(llm.draw);
+    drawResult = r ? { done: r.done, failed: r.failed } : null;
     if (!r) drawn = t('(Bạn đã rời bản vẽ đó nên mình chưa vẽ gì.)');
     else {
       if (r.done) drawn = t('Đã sửa bản vẽ: {n} thay đổi · chưa ưng thì bấm Hoàn tác trên bảng vẽ.', { n: r.done });
@@ -214,7 +227,9 @@ export async function chat(body: { text?: unknown; voiceDur?: unknown; canvas?: 
     out = ruleAnswer(db, text, !!canvas);
     if (error) out = { ...out, text: t('Không gọi được mô hình AI: {error}', { error }) + '\n\n' + out.text };
   }
-  push(session, { role: 'assistant', text: out.text, link: out.link, actions: out.actions, spoken: !!voiceDur });
+  const ops = llm && (llm.actions.length || llm.draw.length) ? { actions: llm.actions, draw: llm.draw, drawResult } : undefined;
+  push(session, { role: 'assistant', text: out.text, link: out.link, actions: out.actions, spoken: !!voiceDur, ...(ops && { ops }), ...(trace && db.settings['desk.saveTrace'] === '1' && { trace }) });
+  pruneTraces(db);
   save(db);
   return { llm: { error } };
 }

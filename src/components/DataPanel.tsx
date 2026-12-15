@@ -8,6 +8,8 @@ import { t, tx, localeTag } from '@ui/i18n';
 
 import { download } from '../local/download';
 import type { Report } from '../local/backup';
+import { DB_KEY, HISTORY_KEY, STORAGE_QUOTA, storageUsage } from '../local/db';
+import { AI_KEY } from '../local/llm';
 
 interface Backup { exportedAt?: string }
 type Table = keyof Report['tables'];
@@ -51,9 +53,58 @@ export function DataPanel() {
         <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('Hiện có: {counts}.', { counts })}</span>
         <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={exportJson}>{t('Tải bản sao lưu')}</button>
       </section>
+      <StorageCard />
       <ImportCard />
       <ResetCard />
     </div>
+  );
+}
+
+const size = (b: number) => (b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(2)} MB`);
+const KEY_LABEL: Record<string, string> = { [DB_KEY]: tx('Việc, ghi chú, nhãn, lối tắt, cài đặt'), [HISTORY_KEY]: tx('Lịch sử hội thoại'), [AI_KEY]: tx('Mô hình AI (API key)') };
+
+function StorageCard() {
+  const { state } = useDesk();
+  const [rows, setRows] = useState(storageUsage);
+  useEffect(() => { setRows(storageUsage()); }, [state?.rev]); // changes after every save
+  // Drawings live in IndexedDB: their size is that of what is stored (JSON, UTF-8); the whole site's use and room come from the browser.
+  const [idb, setIdb] = useState<{ count: number; bytes: number } | null>(null);
+  const [site, setSite] = useState<{ usage: number; quota: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    allDrawings().then((l) => { if (live) setIdb({ count: l.length, bytes: l.reduce((a, d) => a + new Blob([JSON.stringify(d)]).size, 0) }); }, () => {});
+    navigator.storage?.estimate?.().then((e) => { if (live && e.quota) setSite({ usage: e.usage ?? 0, quota: e.quota }); }, () => {});
+    return () => { live = false; };
+  }, [state?.rev]);
+  const total = rows.reduce((a, r) => a + r.bytes, 0);
+  const pct = Math.min(100, (total / STORAGE_QUOTA) * 100);
+  const cell = { padding: '6px 10px', borderBottom: '1px solid var(--line)' } as const;
+  return (
+    <section className="card" aria-labelledby="sto-h" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 id="sto-h" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('Dung lượng đã lưu')}</h2>
+      <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>{t('Dữ liệu nằm trong localStorage của trình duyệt này (mỗi trang được khoảng 5 MB). Bản vẽ lưu riêng trong IndexedDB, xem bên dưới.')}</span>
+      <div role="progressbar" aria-label={t('Dung lượng đã lưu')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} style={{ height: 8, borderRadius: 999, background: 'var(--line)', overflow: 'hidden', maxWidth: 560 }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: pct > 80 ? '#A12020' : 'var(--cobalt)' }} />
+      </div>
+      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('{used} / khoảng {quota} ({pct}%)', { used: size(total), quota: size(STORAGE_QUOTA), pct: pct.toFixed(1) })}</span>
+      <table style={{ borderCollapse: 'collapse', fontSize: 14, maxWidth: 560 }}>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row" style={{ ...cell, textAlign: 'left', fontWeight: 500 }}>{KEY_LABEL[r.key] ? t(KEY_LABEL[r.key]!) : r.key}<br /><code style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 400 }}>{r.key}</code></th>
+              <td style={{ ...cell, textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>{size(r.bytes)}</td>
+            </tr>
+          ))}
+          {idb && (
+            <tr>
+              <th scope="row" style={{ ...cell, textAlign: 'left', fontWeight: 500 }}>{t('Bản vẽ ({n})', { n: idb.count })}<br /><code style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 400 }}>IndexedDB · simple-desk.draw</code></th>
+              <td style={{ ...cell, textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>{size(idb.bytes)}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {site && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('Cả trang này trong trình duyệt (gồm IndexedDB, cache…): {used} / {quota}', { used: size(site.usage), quota: size(site.quota) })}</span>}
+    </section>
   );
 }
 

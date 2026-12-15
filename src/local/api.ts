@@ -1,7 +1,7 @@
 // The "server", in the browser: the UI calls api(method, url, body) and it is answered from localStorage.
 import { t } from '../shared/i18n.js';
 import type { DeskState, Message, Settings } from '../types';
-import { ApiError, DB_KEY, emptyDb, expireFocus, load, newSession, nowIso, save, type DB } from './db';
+import { ApiError, rawStored, emptyDb, expireFocus, load, newSession, nowIso, save, type DB } from './db';
 import * as desk from './desk';
 import { chat, currentSession, messageAction } from './assistant';
 import { complete, markChecked, modelOf, PROVIDERS, providerOf, readConfig, removeConfig, saveConfig } from './llm';
@@ -30,7 +30,8 @@ function stateOf(db: DB): DeskState {
     notes: db.notes,
     labels: db.labels,
     shortcuts: db.shortcuts,
-    messages: session.messages.length ? session.messages : [greeting(session.createdAt)],
+    // The raw traces are for the history page only: they would bloat every state reload.
+    messages: session.messages.length ? session.messages.map(({ trace: _trace, ...m }) => m) : [greeting(session.createdAt)],
     settings: db.settings as Settings,
     focus: db.focus,
     llm: aiStatus(),
@@ -124,6 +125,12 @@ async function handle(method: string, path: string, query: URLSearchParams, body
     }
     return { ...r.report, tables: { ...r.report.tables, drawings: d.count }, dryRun };
   }
+  if (root === 'chat' && a === 'traces' && method === 'DELETE') {
+    let removed = 0;
+    for (const m of db.sessions.flatMap((s) => s.messages)) if (m.trace) { delete m.trace; removed++; }
+    if (removed) save(db);
+    return { removed };
+  }
   if (root === 'chat' && a === 'sessions') {
     if (method === 'GET' && !b) return db.sessions.filter((s) => s.messages.length).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(sessionInfo(db));
     if (method === 'GET') { const s = findSession(db, b); return { session: sessionInfo(db)(s), messages: s.messages }; }
@@ -189,4 +196,4 @@ export async function api<T = unknown>(method: string, url: string, body?: unkno
 }
 
 /** The stored text as it is, for rescuing a desk that no longer loads. */
-export const rawData = () => localStorage.getItem(DB_KEY) ?? '';
+export const rawData = rawStored;

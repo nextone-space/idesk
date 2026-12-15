@@ -90,6 +90,14 @@ export default {
   'Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, lịch sử hội thoại, yêu cầu tính năng và cài đặt. Không có API key hay cài đặt mô hình AI.':
     'Download a JSON file with your whole desk: tasks (with subtasks and links), notes, labels, shortcuts, chat history, feature requests and settings. API keys and AI model settings are not included.',
   'Hiện có: {counts}.': 'Currently: {counts}.',
+  'Dung lượng đã lưu': 'Stored size',
+  'Bản vẽ ({n})': 'Drawings ({n})',
+  'Cả trang này trong trình duyệt (gồm IndexedDB, cache…): {used} / {quota}': 'This whole site in the browser (IndexedDB, caches…): {used} of {quota}',
+  'Dữ liệu nằm trong localStorage của trình duyệt này (mỗi trang được khoảng 5 MB). Bản vẽ lưu riêng trong IndexedDB, xem bên dưới.':
+    'Your data is kept in this browser’s localStorage (about 5 MB per site). Drawings are stored separately in IndexedDB, see below.',
+  '{used} / khoảng {quota} ({pct}%)': '{used} of about {quota} ({pct}%)',
+  'Việc, ghi chú, nhãn, lối tắt, cài đặt': 'Tasks, notes, labels, shortcuts, settings',
+  'Mô hình AI (API key)': 'AI model (API key)',
   'Tải bản sao lưu': 'Download backup',
   'File không phải JSON hợp lệ.': 'The file is not valid JSON.',
   'Đã nhập {n} mục': { one: 'Imported 1 item', other: 'Imported {n} items' },
@@ -130,6 +138,16 @@ export default {
   'Mở trợ lý': 'Open the assistant',
   'Tiếp tục phiên này': 'Continue this chat',
   'Xoá phiên': 'Delete chat',
+  'Xem JSON': 'View raw JSON',
+  'Lưu raw trace': 'Save raw trace',
+  'Khi bật, mỗi câu trả lời lưu kèm request/response gửi tới mô hình (system prompt, dữ liệu bàn làm việc, bản vẽ…) để xem ở “Xem JSON”. Chỉ giữ 20 tin gần nhất; tắt thì không lưu thêm.':
+    'When on, each answer is saved with the request/response sent to the model (system prompt, desk data, drawing…), shown under “View raw JSON”. Only the latest 20 are kept; when off, nothing more is saved.',
+  'Xoá trace đã lưu': 'Delete saved traces',
+  'Đã xoá raw trace của {n} tin': { one: 'Deleted the raw trace of 1 message', other: 'Deleted the raw trace of {n} messages' },
+  'Xem hội thoại': 'View conversation',
+  'Xuất JSON': 'Export JSON',
+  'JSON thô': 'Raw JSON',
+  'Đã xuất JSON': 'JSON exported',
   'Bạn: ': 'You: ',
   'Trợ lý: ': 'Assistant: ',
 

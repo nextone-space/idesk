@@ -71,6 +71,7 @@ function message(x: Obj): Message {
     link: l ? { type: l.type, uri: l.url, title: l.title, sub: l.type === 'web' ? l.domain : SHORTCUT_LOOK[l.type].label + ' · ' + l.raw, raw: l.raw, name: l.title } : null,
     actions: l && Array.isArray(x.actions) ? x.actions.filter((a): a is 'task' | 'note' | 'shortcut' => ['task', 'note', 'shortcut'].includes(a as string)) : [],
     resolved: !!x.resolved, spoken: false, createdAt: iso(x.createdAt),
+    ...(isObj(x.ops) && Array.isArray(x.ops.actions) && Array.isArray(x.ops.draw) && { ops: { actions: x.ops.actions, draw: x.ops.draw } }),
   };
 }
 function session(x: Obj): Session {
@@ -84,7 +85,7 @@ function settings(v: unknown): Record<string, unknown> {
   const modes = ['A', 'B', 'C', 'D', 'E'];
   for (const k of ['desk.defaultMode', 'desk.lastMode']) if (modes.includes(v[k] as string)) out[k] = v[k];
   if (v['desk.openMode'] === 'default' || v['desk.openMode'] === 'last') out['desk.openMode'] = v['desk.openMode'];
-  for (const k of ['desk.focusOn', 'desk.speak', 'desk.assistantDock']) if (v[k] === '0' || v[k] === '1') out[k] = v[k];
+  for (const k of ['desk.focusOn', 'desk.speak', 'desk.assistantDock', 'desk.saveTrace']) if (v[k] === '0' || v[k] === '1') out[k] = v[k];
   for (const k of ['desk.layoutB', 'desk.layoutE']) if (isObj(v[k])) out[k] = v[k]; // the modes validate layouts when reading
   return out;
 }

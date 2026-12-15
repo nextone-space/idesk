@@ -17,6 +17,10 @@ export interface LinkPreview { type: ShortcutType; uri: string; title: string; s
 export interface Message {
   id: string; role: 'user' | 'assistant'; text: string; voiceDur: string | null; link: LinkPreview | null;
   actions: ('task' | 'note' | 'shortcut')[]; resolved: boolean; spoken: boolean; createdAt: string;
+  /** The raw request/response exchanged with the model for this answer (recent messages only). */
+  trace?: unknown;
+  /** What the model asked for in this answer: desk actions and drawing ops. */
+  ops?: { actions: unknown[]; draw: unknown[]; drawResult?: { done: number; failed: number } | null };
 }
 export interface Focus { taskId: string | null; total: number; remaining: number; endsAt: number | null; running: boolean; session: number; sound: string | null; quickNote: string }
 export interface Settings {

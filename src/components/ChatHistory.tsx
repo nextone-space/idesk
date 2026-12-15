@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, useDesk } from '../store';
 import type { Message } from '../types';
 import { IMic, ITrash } from './icons';
+import { download } from '../local/download';
 import { t, localeTag } from '@ui/i18n';
 
 export interface ChatSession {
@@ -17,12 +18,19 @@ const when = (iso: string) => {
 };
 
 export function ChatHistory() {
-  const { state, go, mode, setAssistantOpen, toast } = useDesk();
+  const { state, act, go, mode, setAssistantOpen, toast } = useDesk();
+  const saveTrace = String(state?.settings['desk.saveTrace'] ?? '0') === '1';
   const [list, setList] = useState<ChatSession[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [view, setView] = useState<{ session: ChatSession; messages: Message[] } | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [raw, setRaw] = useState(false);
+  const exportJson = (v: { session: ChatSession; messages: Message[] }) => {
+    const slug = v.session.title.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'chat';
+    download(`simple-desk-chat-${slug}-${v.session.id.slice(0, 8)}.json`, JSON.stringify(v, null, 2));
+    toast(t('Đã xuất JSON'));
+  };
 
   // Only the latest request may set the list: an older answer arriving late would bring back a deleted session.
   const seq = useRef(0);
@@ -65,8 +73,20 @@ export function ChatHistory() {
   if (!list) return <p>{t('Đang tải…')}</p>;
   if (!list.length) return <p style={{ color: 'var(--muted)' }}>{t('Chưa có phiên nào. Hỏi trợ lý một câu để bắt đầu; bấm “Phiên mới” trên ngăn Trợ lý để cất phiên vào đây.')}</p>;
 
+  const clearTraces = async () => {
+    try { const r = await api<{ removed: number }>('DELETE', '/api/chat/traces'); toast(t('Đã xoá raw trace của {n} tin', { n: r.removed })); } catch (e) { toast((e as Error).message); }
+  };
+
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+      <section className="card" aria-labelledby="trace-h" style={{ flex: '1 1 100%', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h2 id="trace-h" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('Lưu raw trace')}</h2>
+          <span style={{ fontSize: 14, color: 'var(--ink-3)' }}>{t('Khi bật, mỗi câu trả lời lưu kèm request/response gửi tới mô hình (system prompt, dữ liệu bàn làm việc, bản vẽ…) để xem ở “Xem JSON”. Chỉ giữ 20 tin gần nhất; tắt thì không lưu thêm.')}</span>
+        </div>
+        <button type="button" role="switch" aria-checked={saveTrace} aria-labelledby="trace-h" className="btn" onClick={() => act.setSetting('desk.saveTrace', saveTrace ? '0' : '1')}>{saveTrace ? t('Đang bật') : t('Đang tắt')}</button>
+        <button type="button" className="btn btn-ghost" onClick={clearTraces}>{t('Xoá trace đã lưu')}</button>
+      </section>
       <ul aria-label={t('Các phiên')} className="card" style={{ listStyle: 'none', margin: 0, padding: 8, flex: '1 1 280px', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {list.map((s) => {
           const on = s.id === selected;
@@ -93,6 +113,8 @@ export function ChatHistory() {
               <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('Bắt đầu {date}', { date: when(view.session.createdAt) })}{view.session.endedAt ? ' · ' + t('kết thúc {date}', { date: when(view.session.endedAt) }) : ' · ' + t('đang dùng')}</span>
             </div>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => resume(view.session)}>{view.session.current ? t('Mở trợ lý') : t('Tiếp tục phiên này')}</button>
+            <button type="button" className="btn btn-sm" aria-pressed={raw} onClick={() => setRaw((v) => !v)}>{raw ? t('Xem hội thoại') : t('Xem JSON')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => exportJson(view)}>{t('Xuất JSON')}</button>
             {confirmDel ? (
               <>
                 <button type="button" className="btn btn-sm" style={{ color: '#A12020', borderColor: '#E7B9B9' }} onClick={() => remove(view.session)}>{t('Xoá vĩnh viễn')}</button>
@@ -102,6 +124,9 @@ export function ChatHistory() {
               <button type="button" className="btn btn-sm" onClick={() => setConfirmDel(true)} aria-label={t('Xoá phiên')}><ITrash size={15} />{t('Xoá')}</button>
             )}
           </div>
+          {raw ? (
+            <pre aria-label={t('JSON thô')} tabIndex={0} style={{ margin: 0, padding: 12, borderRadius: 12, background: 'var(--paper)', color: 'var(--ink)', fontSize: 12, lineHeight: 1.5, overflow: 'auto', maxHeight: '60vh', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{JSON.stringify(view, null, 2)}</pre>
+          ) : (
           <ol aria-label={t('Tin nhắn')} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {view.messages.map((m) => {
               const user = m.role === 'user';
@@ -116,6 +141,7 @@ export function ChatHistory() {
               );
             })}
           </ol>
+          )}
         </section>
       )}
     </div>

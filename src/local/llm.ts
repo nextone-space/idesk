@@ -54,7 +54,9 @@ export function markChecked(ok: boolean) {
 }
 
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
-export interface Completion { text: string; model: string }
+/** The exact exchange with the provider (never the API key), kept for the history's raw view. */
+export interface Trace { provider: ProviderId; request: unknown; response: unknown; error: string | null }
+export interface Completion { text: string; model: string; trace: Trace }
 
 async function post(url: string, headers: Record<string, string>, body: unknown): Promise<Record<string, any>> {
   let res: Response;
@@ -71,23 +73,27 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
 /** Models that accept the server-side refusal fallback. */
 const FALLBACK = /^claude-(opus-5-5|sonnet-5-5|fable-5)/;
 
-async function anthropic(c: AiConfig, system: string, turns: ChatTurn[], schema: object): Promise<Completion> {
+type Sink = Trace;
+async function anthropic(c: AiConfig, system: string, turns: ChatTurn[], schema: object, trace: Sink): Promise<Omit<Completion, 'trace'>> {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   // The key is the user's own, typed into their own browser: that is what this flag acknowledges.
   const client = new Anthropic({ apiKey: c.key, dangerouslyAllowBrowser: true, timeout: 120_000 });
   const model = modelOf(c);
   try {
-    const r = await client.beta.messages.create({
+    const params = {
       model,
       max_tokens: 16000,
       system,
       messages: turns,
       output_config: {
-        format: { type: 'json_schema', schema: schema as Record<string, unknown> },
+        format: { type: 'json_schema' as const, schema: schema as Record<string, unknown> },
         ...(c.effort ? { effort: c.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'max' } : {}),
       },
       ...(FALLBACK.test(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-    });
+    };
+    trace.request = params;
+    const r = await client.beta.messages.create(params);
+    trace.response = r;
     if (r.stop_reason === 'refusal') throw new ApiError(t('Mô hình từ chối trả lời yêu cầu này.'), 422);
     if (r.stop_reason === 'max_tokens') throw new ApiError(t('Câu trả lời bị cắt vì quá dài.'), 422);
     const text = r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
@@ -101,26 +107,41 @@ async function anthropic(c: AiConfig, system: string, turns: ChatTurn[], schema:
   }
 }
 
-async function openai(c: AiConfig, system: string, turns: ChatTurn[], schema: object): Promise<Completion> {
-  const data = await post('https://api.openai.com/v1/chat/completions', { Authorization: `Bearer ${c.key}` }, {
+async function openai(c: AiConfig, system: string, turns: ChatTurn[], schema: object, trace: Sink): Promise<Omit<Completion, 'trace'>> {
+  const body = {
     model: modelOf(c),
     messages: [{ role: 'system', content: system }, ...turns],
     response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
     ...(c.effort ? { reasoning_effort: c.effort } : {}),
-  });
+  };
+  trace.request = { url: 'https://api.openai.com/v1/chat/completions', body };
+  const data = await post('https://api.openai.com/v1/chat/completions', { Authorization: `Bearer ${c.key}` }, body);
+  trace.response = data;
   return { text: data.choices?.[0]?.message?.content ?? '', model: data.model || modelOf(c) };
 }
 
-async function gemini(c: AiConfig, system: string, turns: ChatTurn[], schema: object): Promise<Completion> {
-  const data = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf(c))}:generateContent`, { 'x-goog-api-key': c.key }, {
+async function gemini(c: AiConfig, system: string, turns: ChatTurn[], schema: object, trace: Sink): Promise<Omit<Completion, 'trace'>> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf(c))}:generateContent`;
+  const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
-  });
+  };
+  trace.request = { url, body };
+  const data = await post(url, { 'x-goog-api-key': c.key }, body);
+  trace.response = data;
   const text = (data.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
   return { text, model: data.modelVersion || modelOf(c) };
 }
 
 const RUN = { anthropic, openai, gemini };
 /** One request that must answer with JSON matching `schema`. */
-export const complete = (c: AiConfig, system: string, turns: ChatTurn[], schema: object) => RUN[c.provider](c, system, turns, schema);
+export async function complete(c: AiConfig, system: string, turns: ChatTurn[], schema: object): Promise<Completion> {
+  const trace: Trace = { provider: c.provider, request: null, response: null, error: null };
+  try {
+    return { ...(await RUN[c.provider](c, system, turns, schema, trace)), trace };
+  } catch (e) {
+    trace.error = (e as Error).message;
+    throw Object.assign(e as Error, { trace });
+  }
+}

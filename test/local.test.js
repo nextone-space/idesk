@@ -6,12 +6,12 @@ import { createServer } from 'vite';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 
-let vite, api, AI_KEY, DB_KEY;
+let vite, api, AI_KEY, DB_KEY, HISTORY_KEY;
 before(async () => {
   vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
   ({ api } = await vite.ssrLoadModule('/src/local/api.ts'));
   ({ AI_KEY } = await vite.ssrLoadModule('/src/local/llm.ts'));
-  ({ DB_KEY } = await vite.ssrLoadModule('/src/local/db.ts'));
+  ({ DB_KEY, HISTORY_KEY } = await vite.ssrLoadModule('/src/local/db.ts'));
 });
 test.after(() => vite.close());
 beforeEach(() => store.clear());
@@ -157,4 +157,23 @@ test('drawings travel with the backup; a LoadError reset keeps them', async () =
   await api('POST', '/api/import?mode=replace', { format: 'simple-desk', version: 1, data: { drawings: [{ id: 'x', name: 'x', elements: [{ id: 'e', type: 'script' }], files: { f: { dataURL: 'javascript:alert(1)' } } }] } });
   const [x] = await allDrawings();
   assert.deepEqual([x.elements, x.files], [[], {}]);
+});
+
+test('chat sessions live in their own entry; an old single-entry desk is moved over', async () => {
+  await api('POST', '/api/chat/sessions');
+  assert.deepEqual(JSON.parse(store.get(DB_KEY)).sessions, []);
+  assert.ok(JSON.parse(store.get(HISTORY_KEY)).length >= 1);
+  // Old layout: sessions inside DB_KEY, no history entry.
+  const old = JSON.parse(store.get(DB_KEY));
+  old.sessions = JSON.parse(store.get(HISTORY_KEY));
+  old.sessions[0].messages = [{ id: 'm1', role: 'user', text: 'xin chào', voiceDur: null, link: null, actions: [], resolved: false, spoken: false, createdAt: new Date().toISOString() }];
+  store.set(DB_KEY, JSON.stringify(old));
+  store.delete(HISTORY_KEY);
+  await api('POST', '/api/tasks', { title: 'x' });
+  assert.deepEqual(JSON.parse(store.get(DB_KEY)).sessions, []);
+  assert.equal(JSON.parse(store.get(HISTORY_KEY))[0].messages[0].text, 'xin chào');
+  // A damaged history entry is reported, not overwritten.
+  store.set(HISTORY_KEY, '[oops');
+  await assert.rejects(state());
+  assert.equal(store.get(HISTORY_KEY), '[oops');
 });
