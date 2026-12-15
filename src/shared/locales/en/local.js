@@ -1,5 +1,17 @@
 // Strings of the local (in-browser) version.
 export default {
+  'Dữ liệu được lưu bởi phiên bản mới hơn của app, chưa bị ghi đè.': 'This data was saved by a newer version of the app and has not been overwritten.',
+  'Thiếu bước nâng cấp dữ liệu lên phiên bản {version}.': 'Missing the step that upgrades the data to version {version}.',
+  'Chưa chọn mục nào.': 'Nothing selected.',
+  'Đề xuất xoá': 'Proposed removals',
+  'Áp dụng': 'Apply',
+  'Không xoá': 'Keep',
+  'Đã xoá {n} mục': 'Removed {n} items',
+  'Đã hoàn tác': 'Undone',
+  'Đã giữ nguyên': 'Kept as is',
+  'việc': 'task',
+  'ghi chú': 'note',
+  'lối tắt': 'shortcut',
   'Trình duyệt không mở được thư mục. Đã chép đường dẫn.': 'The browser cannot open folders. The path was copied.',
   'Trình duyệt không mở được thư mục.': 'The browser cannot open folders.',
   'Tải một file JSON chứa toàn bộ bàn làm việc: việc (kèm bước, link), ghi chú, nhãn, lối tắt, bản vẽ, lịch sử hội thoại và cài đặt. Không có API key hay cài đặt mô hình AI.': 'Download a JSON file with your whole desk: tasks (with steps and links), notes, labels, shortcuts, drawings, chat history and settings. No API key or AI model settings.',

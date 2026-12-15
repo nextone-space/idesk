@@ -1,8 +1,12 @@
 // #/draw — Bảng vẽ: an Excalidraw canvas over drawings kept in this browser (storage.ts), saved as you draw.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Excalidraw, MainMenu, CaptureUpdateAction, restoreElements } from '@excalidraw/excalidraw';
+import { Excalidraw, MainMenu, CaptureUpdateAction, restoreElements, exportToBlob } from '@excalidraw/excalidraw';
 import { applyOps, describeElements } from './apply';
-import { setCanvas, type DrawOp } from './ops';
+import { getCanvas, setCanvas, type DrawOp } from './ops';
+import { expandTemplate, TEMPLATE_NAMES, type TemplateName } from './templates';
+import { exportDrawing } from './export';
+import { blobBase64, EXPORT_FORMATS, type ExportFormat } from './files';
+import { download } from '../local/download';
 import type { ExcalidrawImperativeAPI, AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
 import './draw.css';
@@ -10,7 +14,7 @@ import { useDesk, MODES } from '../store';
 import { AssistantButtons } from '../components/TopBar';
 import { UserMenu } from '../components/UserMenu';
 import { IArrowL, IPlus } from '../components/icons';
-import { t, useLocale } from '@ui/i18n';
+import { t, tx, useLocale } from '@ui/i18n';
 import { allDrawings, announceDraw, compact, deleteDrawing, getDrawing, mergeElements, newDrawing, onDraw, putDrawing, renameDrawing, saveScene, type Drawing, type Scene, type StoredElement } from './storage';
 
 // Fonts are served by the app itself (vite.config.ts), not by a CDN.
@@ -122,6 +126,8 @@ export function DrawScreen() {
             </select>
             <NameInput key={current.id + current.name} name={current.name} onRename={rename} />
             <button type="button" className="btn" onClick={create} aria-label={t('Bản vẽ mới')} title={t('Bản vẽ mới')}><IPlus /><span className="draw-wide">{t('Bản vẽ mới')}</span></button>
+            <TemplateMenu />
+            <ExportMenu id={current.id} />
             <DeleteButton key={current.id} onDelete={remove} />
           </>
         )}
@@ -135,6 +141,48 @@ export function DrawScreen() {
         {current && <Canvas key={current.id} drawing={current} langCode={locale === 'en' ? 'en' : 'vi-VN'} />}
       </div>
     </main>
+  );
+}
+
+const TEMPLATE_LABEL: Record<TemplateName, string> = { flowchart: tx('Sơ đồ luồng'), kanban: tx('Kanban'), mindmap: tx('Bản đồ tư duy') };
+const EXPORT_LABEL: Record<ExportFormat, string> = { png: tx('Ảnh PNG'), svg: tx('Ảnh SVG'), excalidraw: tx('File .excalidraw') };
+
+/** Puts a ready-made diagram on the canvas, in the empty space of what is on screen. One Undo takes it back. */
+function TemplateMenu() {
+  const { toast } = useDesk();
+  return (
+    <select className="draw-select draw-menu" aria-label={t('Thêm từ mẫu')} value="" onChange={async (e) => {
+      const name = e.target.value as TemplateName;
+      const port = getCanvas();
+      if (!port) return;
+      const v = port.describe().visible;
+      const r = await port.apply(expandTemplate(name, 'tpl', v.x + 60, v.y + 60) ?? []);
+      if (!r) toast(t('Không thêm được mẫu.'));
+    }}>
+      <option value="">{t('Mẫu…')}</option>
+      {TEMPLATE_NAMES.map((n) => <option key={n} value={n}>{t(TEMPLATE_LABEL[n])}</option>)}
+    </select>
+  );
+}
+
+/** Saves the open drawing as a PNG, SVG or .excalidraw file. */
+function ExportMenu({ id }: { id: string }) {
+  const { toast } = useDesk();
+  return (
+    <select className="draw-select draw-menu" aria-label={t('Xuất bản vẽ')} value="" onChange={async (e) => {
+      const format = e.target.value as ExportFormat;
+      try {
+        await getCanvas()?.save(); // what was drawn a moment ago may not be stored yet
+        const d = await getDrawing(id);
+        if (!d) return;
+        const { name, blob } = await exportDrawing(d, format);
+        download(name, blob, blob.type);
+        toast(t('Đã xuất “{name}”', { name }));
+      } catch (err) { toast((err as Error).message); }
+    }}>
+      <option value="">{t('Xuất…')}</option>
+      {EXPORT_FORMATS.map((f) => <option key={f} value={f}>{t(EXPORT_LABEL[f])}</option>)}
+    </select>
   );
 }
 
@@ -239,6 +287,13 @@ function Canvas({ drawing, langCode }: { drawing: Drawing; langCode: string }) {
       return { x: Math.round(-s.scrollX), y: Math.round(-s.scrollY), width: Math.round(width / s.zoom.value), height: Math.round(s.height / s.zoom.value) };
     };
     const off = setCanvas({
+      save: flush,
+      snapshot: async () => {
+        const elements = api.getSceneElements();
+        if (!elements.length) return null;
+        const blob = await exportToBlob({ elements, files: api.getFiles(), mimeType: 'image/png', maxWidthOrHeight: 1000, exportPadding: 16, appState: { exportBackground: true, viewBackgroundColor: api.getAppState().viewBackgroundColor } });
+        return { mediaType: 'image/png', data: await blobBase64(blob) };
+      },
       describe: () => ({
         name: name.current,
         visible: visible(),
@@ -261,7 +316,7 @@ function Canvas({ drawing, langCode }: { drawing: Drawing; langCode: string }) {
       },
     });
     return () => { open = false; off(); };
-  }, [api]);
+  }, [api, flush]);
 
   return (
     <>

@@ -180,7 +180,7 @@ async function handle(method: string, path: string, query: URLSearchParams, body
       case 'PUT settings': return void Object.assign(db.settings, body);
       case 'PATCH me': return void (db.name = String(body.name ?? '').trim().slice(0, 80) || db.name);
       case 'POST focus': desk.focusAction(db, body); return db.focus;
-      case 'POST chat': if (b === 'action') return messageAction(db, a, body.kind); break;
+      case 'POST chat': if (b === 'action') return messageAction(db, a, body.kind, body.ids); break;
     }
     throw new ApiError(`${method} ${path}: 404`, 404);
   })();

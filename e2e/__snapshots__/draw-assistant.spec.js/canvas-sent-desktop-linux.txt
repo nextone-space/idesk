@@ -1,0 +1,3 @@
+b1 rectangle Ý tưởng blue
+b2 ellipse Bản thử green
+a1 arrow b1 b2

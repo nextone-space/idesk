@@ -9,6 +9,7 @@ import { LoadError } from './components/LoadError';
 import { typingIn, inCanvas } from './shortcuts';
 import { t } from '@ui/i18n';
 import { usePhone } from './usePhone';
+import { loadDrawScreen } from './draw/preload';
 
 // Code splitting: each mode, the Focus screen and Settings are their own chunks, loaded when first opened.
 const ModeA = lazy(() => import('./modes/ModeA').then((m) => ({ default: m.ModeA })));
@@ -17,7 +18,7 @@ const ModeC = lazy(() => import('./modes/ModeC').then((m) => ({ default: m.ModeC
 const ModeD = lazy(() => import('./modes/ModeD').then((m) => ({ default: m.ModeD })));
 const ModeE = lazy(() => import('./modes/ModeE').then((m) => ({ default: m.ModeE })));
 const FocusScreen = lazy(() => import('./components/FocusScreen').then((m) => ({ default: m.FocusScreen })));
-const DrawScreen = lazy(() => import('./draw/DrawScreen').then((m) => ({ default: m.DrawScreen })));
+const DrawScreen = lazy(() => loadDrawScreen().then((m) => ({ default: m.DrawScreen })));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
 
 export function App() {

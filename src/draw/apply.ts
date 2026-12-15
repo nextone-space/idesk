@@ -2,7 +2,8 @@
 // edge to edge and follow the shapes they connect. Changed elements get a new version, deleted ones stay as
 // tombstones — the same as when a person edits, so saving, merging between tabs and undo work unchanged.
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
-import { COLORS, SHAPE_TYPES, type CanvasItem, type CanvasView, type DrawOp } from './ops';
+import { BLANK_OP, COLORS, SHAPE_TYPES, type CanvasItem, type CanvasView, type DrawOp } from './ops';
+import { expandTemplate } from './templates';
 
 /** An Excalidraw element with the fields used here. */
 interface El {
@@ -59,7 +60,6 @@ function edge(s: El, tx: number, ty: number): [number, number] {
 type Skeleton = Parameters<typeof convertToExcalidrawElements>[0];
 const convert = (skeleton: unknown) => convertToExcalidrawElements([skeleton] as Skeleton, { regenerateIds: false }) as unknown as El[];
 
-const BLANK: Omit<DrawOp, 'op' | 'id'> = { type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '', points: null, src: null, frame: '', children: [] };
 /** The hand-drawn wobble follows from the id: the same answer draws the same picture. */
 const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7);
 const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-20000, Math.min(20000, v)) : def);
@@ -334,7 +334,14 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
   }
 
   // Not every provider holds the model to the schema: a field left out means none.
-  const list = ops.slice(0, MAX_OPS).map((o) => ({ ...BLANK, ...o }));
+  // A template is a set of ordinary ops.
+  let unknown = Math.max(0, ops.length - MAX_OPS);
+  const list = ops.slice(0, MAX_OPS).flatMap((o): DrawOp[] => {
+    if (o.op !== 'template') return [{ ...BLANK_OP, ...o }];
+    const made = expandTemplate(o.text, /^[\w-]{1,40}$/.test(o.id) ? o.id : 'tpl', num(o.x, 0), num(o.y, 0));
+    if (!made) unknown++;
+    return made ?? [];
+  });
   // Shapes first, so that arrows find the ones named in the same answer; deletions last.
   const order = (o: DrawOp) => (o.op === 'add' ? (o.type === 'arrow' ? 2 : o.type === 'frame' ? 3 : 0) : o.op === 'update' ? (els.get(o.id)?.type === 'frame' ? 3 : 1) : 4);
   let done = 0;
@@ -349,5 +356,5 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
     const c = els.get(e.containerId);
     if (c && (c.frameId ?? null) !== (e.frameId ?? null)) touch(e, { frameId: c.frameId ?? null });
   }
-  return { elements: [...els.values()], changed, files, done, failed: ops.length - done };
+  return { elements: [...els.values()], changed, files, done, failed: list.length + unknown - done };
 }

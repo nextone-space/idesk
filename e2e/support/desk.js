@@ -9,7 +9,10 @@ export const test = base.extend({
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     // Excalidraw listens for `unload`, which Chrome reports as a violation on the drawing page.
-    page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('unload is not allowed')) errors.push(m.text()); });
+    // Exporting an SVG: Excalidraw's font-subsetting worker shares a build chunk with the drawing page, which cannot run in a
+    // worker; Excalidraw reports it and subsets on the main thread instead (the file is the same).
+    const known = ['unload is not allowed', 'Failed to use workers for subsetting'];
+    page.on('console', (m) => { if (m.type() === 'error' && !known.some((k) => m.text().includes(k))) errors.push(m.text()); });
     // Date.now() stands still; timers still run. A test that needs time to pass installs the clock itself.
     await page.clock.setFixedTime(NOW);
     await use(page);

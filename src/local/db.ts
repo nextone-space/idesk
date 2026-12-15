@@ -8,6 +8,7 @@ import type { Focus, Label, Message, Note, Shortcut, Task } from '../types';
 
 export const DB_KEY = 'simple-desk.db';
 export const HISTORY_KEY = 'simple-desk.history';
+/** Bump it when the stored shape changes, and add the step from the old version to MIGRATIONS. */
 export const DB_VERSION = 1;
 export const FOCUS_SECONDS = 25 * 60;
 
@@ -33,7 +34,7 @@ export class ApiError extends Error {
 export const uid = () => (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/-/g, '').slice(0, 20);
 export const nowIso = () => new Date().toISOString();
 
-export const DEFAULT_SETTINGS = { 'desk.defaultMode': 'A', 'desk.openMode': 'default', 'desk.lastMode': 'A', 'desk.focusOn': '1', 'desk.speak': '1', 'desk.assistantDock': '0', 'desk.saveTrace': '0' };
+export const DEFAULT_SETTINGS = { 'desk.defaultMode': 'A', 'desk.openMode': 'default', 'desk.lastMode': 'A', 'desk.focusOn': '1', 'desk.speak': '1', 'desk.assistantDock': '0', 'desk.saveTrace': '0', 'desk.canvasImage': '0' };
 
 export const newFocus = (): Focus => ({ taskId: null, total: FOCUS_SECONDS, remaining: FOCUS_SECONDS, endsAt: null, running: false, session: 1, sound: null, quickNote: '' });
 
@@ -75,6 +76,37 @@ export function subscribe(fn: (rev: number) => void) {
 const emit = (rev: number) => listeners.forEach((f) => f(rev));
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === DB_KEY || e.key === HISTORY_KEY) emit(Date.now()); });
 
+/** Steps that bring a stored desk from version n-1 to n, in place. A desk saved before versions existed counts as 0. */
+export type Migrations = Record<number, (db: any) => void>;
+export const MIGRATIONS: Migrations = {
+  // 1: the shape this app has had since the first release. Anything missing in an older save gets its empty value.
+  1: (db) => {
+    db.rev = Number.isFinite(db.rev) ? db.rev : 0;
+    db.name = typeof db.name === 'string' && db.name ? db.name : t('Bạn');
+    for (const k of ['tasks', 'notes', 'labels', 'shortcuts', 'sessions']) if (!Array.isArray(db[k])) db[k] = [];
+    db.settings = { ...DEFAULT_SETTINGS, ...(db.settings && typeof db.settings === 'object' ? db.settings : {}) };
+    db.focus = { ...newFocus(), ...(db.focus && typeof db.focus === 'object' ? db.focus : {}) };
+    for (const task of db.tasks) {
+      task.steps ??= []; task.links ??= []; task.labels ??= [];
+      task.doneAt ??= null; task.due ??= null;
+    }
+    for (const note of db.notes) { note.links ??= []; note.labels ??= []; note.pinned ??= false; }
+  },
+};
+
+/** Runs the steps from the desk's version up to `target`; a desk from a newer app is refused, not guessed at. Returns whether anything changed. */
+export function migrate(db: { version?: number }, steps: Migrations = MIGRATIONS, target = DB_VERSION): boolean {
+  const from = Number.isFinite(db.version) ? db.version! : 0;
+  if (from > target) throw new ApiError(t('Dữ liệu được lưu bởi phiên bản mới hơn của app, chưa bị ghi đè.'), 500);
+  for (let v = from + 1; v <= target; v++) {
+    const step = steps[v];
+    if (!step) throw new ApiError(t('Thiếu bước nâng cấp dữ liệu lên phiên bản {version}.', { version: v }), 500);
+    step(db);
+    db.version = v;
+  }
+  return from < target;
+}
+
 const CORRUPT = () => new ApiError(t('Dữ liệu trong trình duyệt bị hỏng, chưa bị ghi đè.'), 500);
 const read = (key: string): string | null => {
   try { return localStorage.getItem(key); } catch { throw new ApiError(t('Trình duyệt đang chặn bộ nhớ cục bộ (localStorage).'), 500); }
@@ -89,7 +121,8 @@ export function load(): DB {
   }
   let db: DB;
   try { db = JSON.parse(raw) as DB; } catch { throw CORRUPT(); }
-  if (!db || !Array.isArray(db.tasks) || !Array.isArray(db.sessions)) throw CORRUPT();
+  if (!db || typeof db !== 'object' || !Array.isArray(db.tasks)) throw CORRUPT();
+  const migrated = migrate(db);
   // Sessions live in their own entry; an older desk still carries them inside DB_KEY (moved on the next write).
   const h = read(HISTORY_KEY);
   if (h !== null) {
@@ -103,6 +136,7 @@ export function load(): DB {
     db.sessions = [s];
     db.currentSession = s.id;
   }
+  if (migrated) write(db); // the upgraded desk is stored now; the first request after an update does not repeat it
   return db;
 }
 

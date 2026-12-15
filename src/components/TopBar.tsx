@@ -1,6 +1,7 @@
 // Page header shared by every mode: brand + date, ⌘K search, mode switcher, "Tập trung" switch, assistant buttons.
 // In every mode: search comes right after the brand, and the right side ends with
 // mode switcher · "Tập trung" · assistant · account (UserMenu), in that order.
+import { preloadDrawScreen } from '../draw/preload';
 import type { ReactNode } from 'react';
 import { MODES, useDesk, focusOn, canAssistant, modesFor } from '../store';
 import type { ModeId } from '../types';
@@ -25,11 +26,11 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
           return (
             <a href={'#/' + m.id} onClick={(e) => { e.preventDefault(); go(m.id); }} aria-label={t('Chế độ {mode}', { mode: m.label })} aria-current={current === m.id ? 'page' : undefined}>
               <ModeIcon mode={m.id} />
-              <span aria-hidden className="clamp1">{m.label}</span>
+              <span aria-hidden className="clamp1">{t('Trang chủ')}</span>
             </a>
           );
         })()}
-        <a href="#/draw" onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')}>
+        <a href="#/draw" onPointerEnter={preloadDrawScreen} onFocus={preloadDrawScreen} onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')}>
           <ICanvas />
           <span aria-hidden className="clamp1">{t('Vẽ')}</span>
         </a>
@@ -57,7 +58,7 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
         );
       })}
       <span aria-hidden style={{ width: 1, height: 20, background: 'var(--line)', margin: '0 2px' }} />
-      <a href="#/draw" onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')} title={t('Bảng vẽ')}
+      <a href="#/draw" onPointerEnter={preloadDrawScreen} onFocus={preloadDrawScreen} onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')} title={t('Bảng vẽ')}
         style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 9, color: 'var(--muted)' }}>
         <ICanvas />
       </a>

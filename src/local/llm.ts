@@ -53,7 +53,14 @@ export function markChecked(ok: boolean) {
   if (c) writeConfig({ ...c, checkedAt: nowIso(), checkOk: ok });
 }
 
-export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+/** A picture sent along with a turn: base64 data, no "data:" prefix. */
+export interface TurnImage { mediaType: string; data: string }
+export interface ChatTurn { role: 'user' | 'assistant'; content: string; images?: TurnImage[] }
+
+/** Pictures are big: the saved raw exchange keeps only their size. */
+export function withoutImages<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v, (k, x) => (k === 'data' && typeof x === 'string' && x.length > 2000 ? `<${x.length} base64 chars>` : typeof x === 'string' && x.startsWith('data:image') && x.length > 2000 ? `<image, ${x.length} chars>` : x)));
+}
 /** The exact exchange with the provider (never the API key), kept for the history's raw view. */
 export interface Trace { provider: ProviderId; request: unknown; response: unknown; error: string | null }
 export interface Completion { text: string; model: string; trace: Trace }
@@ -84,14 +91,16 @@ async function anthropic(c: AiConfig, system: string, turns: ChatTurn[], schema:
       model,
       max_tokens: 16000,
       system,
-      messages: turns,
+      messages: turns.map((m) => (m.images?.length
+        ? { role: m.role, content: [...m.images.map((i) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })), { type: 'text' as const, text: m.content }] }
+        : { role: m.role, content: m.content })),
       output_config: {
         format: { type: 'json_schema' as const, schema: schema as Record<string, unknown> },
         ...(c.effort ? { effort: c.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'max' } : {}),
       },
       ...(FALLBACK.test(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     };
-    trace.request = params;
+    trace.request = withoutImages(params);
     const r = await client.beta.messages.create(params);
     trace.response = r;
     if (r.stop_reason === 'refusal') throw new ApiError(t('Mô hình từ chối trả lời yêu cầu này.'), 422);
@@ -110,11 +119,13 @@ async function anthropic(c: AiConfig, system: string, turns: ChatTurn[], schema:
 async function openai(c: AiConfig, system: string, turns: ChatTurn[], schema: object, trace: Sink): Promise<Omit<Completion, 'trace'>> {
   const body = {
     model: modelOf(c),
-    messages: [{ role: 'system', content: system }, ...turns],
+    messages: [{ role: 'system', content: system }, ...turns.map((m) => (m.images?.length
+      ? { role: m.role, content: [...m.images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.data}` } })), { type: 'text', text: m.content }] }
+      : { role: m.role, content: m.content }))],
     response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema } },
     ...(c.effort ? { reasoning_effort: c.effort } : {}),
   };
-  trace.request = { url: 'https://api.openai.com/v1/chat/completions', body };
+  trace.request = withoutImages({ url: 'https://api.openai.com/v1/chat/completions', body });
   const data = await post('https://api.openai.com/v1/chat/completions', { Authorization: `Bearer ${c.key}` }, body);
   trace.response = data;
   return { text: data.choices?.[0]?.message?.content ?? '', model: data.model || modelOf(c) };
@@ -124,10 +135,10 @@ async function gemini(c: AiConfig, system: string, turns: ChatTurn[], schema: ob
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelOf(c))}:generateContent`;
   const body = {
     systemInstruction: { parts: [{ text: system }] },
-    contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.images ?? []).map((i) => ({ inlineData: { mimeType: i.mediaType, data: i.data } })), { text: m.content }] })),
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema },
   };
-  trace.request = { url, body };
+  trace.request = withoutImages({ url, body });
   const data = await post(url, { 'x-goog-api-key': c.key }, body);
   trace.response = data;
   const text = (data.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');

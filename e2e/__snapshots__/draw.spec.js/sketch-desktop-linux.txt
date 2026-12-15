@@ -1,0 +1,5 @@
+b1 rectangle 340,180 200x90
+b1-t text 360,212 160x25 “Ý tưởng”
+b2 ellipse 720,180 200x90
+b2-t text 740,212 160x25 “Bản thử”
+a1 arrow 546,225 168x0

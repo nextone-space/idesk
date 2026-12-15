@@ -4,7 +4,7 @@
 // messages can be read aloud ("Nghe trả lời") when the speaker switch is on.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDesk, canAssistant } from '../store';
-import type { Message } from '../types';
+import type { Message, Pending } from '../types';
 import { SHORTCUT_LOOK } from '../shared/links.js';
 import { IChat, IClose, IMic, IMute, IArrowR, ISpeaker, IStop, ISliders, IPen, IDock } from './icons';
 import { t, tx } from '@ui/i18n';
@@ -15,7 +15,7 @@ import { startWebSpeech, speak, type VoiceSession } from '../voice/recorder';
 const ACTION_LABEL: Record<string, string> = { task: tx('Gắn vào việc đang làm'), note: tx('Lưu thành ghi chú'), shortcut: tx('Lưu vào Lối tắt') };
 // Vietnamese ones are catalog keys (tx), translated where shown; the vscode:// URI stays as is.
 const SUGGESTIONS = [tx('Hôm nay còn việc gì?'), tx('Nhắc mình gọi nhà in 9h mai'), 'vscode://file/Users/ban/code/website'];
-const DRAW_SUGGESTIONS = [tx('Vẽ sơ đồ quy trình đăng nhập'), tx('Nối các hình đang chọn'), tx('Sắp xếp lại cho gọn')];
+const DRAW_SUGGESTIONS = [tx('Vẽ sơ đồ quy trình đăng nhập'), tx('Nối các hình đang chọn'), tx('Sắp xếp lại cho gọn'), tx('Bắt đầu từ mẫu kanban'), tx('Biến sơ đồ này thành các việc')];
 
 const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -97,6 +97,45 @@ export function VoicePanel({ v, dark = true }: { v: ReturnType<typeof useVoice>;
   );
 }
 
+const KIND_LABEL = { task: tx('việc'), note: tx('ghi chú'), shortcut: tx('lối tắt') };
+
+/** Removals the assistant proposes: a list to tick, "Áp dụng" to remove them, "Hoàn tác" to bring them back. */
+function Proposal({ id, p }: { id: string; p: Pending }) {
+  const { act } = useDesk();
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const chosen = p.items.filter((i) => !off.has(i.id));
+  const btn = (primary: boolean) => ({ height: 36, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: 500, border: `1px solid ${primary ? 'var(--ink)' : '#D4D1C7'}`, background: primary ? 'var(--ink)' : '#fff', color: primary ? '#fff' : 'var(--ink)' }) as const;
+  const open = p.state === 'open';
+  const status = p.state === 'applied' ? t('Đã xoá {n} mục', { n: p.items.length }) : p.state === 'undone' ? t('Đã hoàn tác') : p.state === 'dismissed' ? t('Đã giữ nguyên') : '';
+  return (
+    <div role="group" aria-label={t('Đề xuất xoá')} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', color: 'var(--ink)' }}>
+      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{t('Đề xuất xoá')}</span>
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {p.items.map((i) => (
+          <li key={i.kind + i.id}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              {open && <input type="checkbox" checked={!off.has(i.id)} onChange={() => setOff((o) => { const n = new Set(o); if (!n.delete(i.id)) n.add(i.id); return n; })} />}
+              <span style={{ fontSize: 11, color: 'var(--muted)', flex: '0 0 auto' }}>{t(KIND_LABEL[i.kind])}</span>
+              <span className="clamp1" style={p.state === 'applied' ? { textDecoration: 'line-through' } : undefined}>{i.title}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {open ? (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" disabled={!chosen.length} onClick={() => act.resolveProposal(id, 'apply', chosen.map((i) => i.id))} style={btn(true)}>{t('Áp dụng')} ({chosen.length})</button>
+          <button type="button" onClick={() => act.resolveProposal(id, 'dismiss')} style={btn(false)}>{t('Không xoá')}</button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
+          <span role="status">{status}</span>
+          {p.state === 'applied' && <button type="button" onClick={() => act.resolveProposal(id, 'undo')} style={btn(false)}>{t('Hoàn tác')}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Bubble({ m, speakOn, speakingId, onListen }: { m: Message; speakOn: boolean; speakingId: string | null; onListen: (m: Message) => void }) {
   const { act } = useDesk();
   const user = m.role === 'user';
@@ -124,6 +163,7 @@ function Bubble({ m, speakOn, speakingId, onListen }: { m: Message; speakOn: boo
             </span>
           </span>
         )}
+        {m.pending && <Proposal id={m.id} p={m.pending} />}
         {m.actions.length > 0 && !m.resolved && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {m.actions.map((a, j) => (
@@ -159,6 +199,7 @@ export function AssistantDrawer() {
   const lastSignal = useRef(assistant.voiceSignal);
   const lastCount = useRef(state?.messages.length ?? 0);
   const speakOn = String(state?.settings['desk.speak'] ?? '1') !== '0';
+  const canvasImage = String(state?.settings['desk.canvasImage'] ?? '0') === '1';
 
   const canDock = useCanDock();
   const docked = useDocked();
@@ -251,6 +292,12 @@ export function AssistantDrawer() {
         <div style={{ borderTop: '1px solid var(--line-2)' }}><VoicePanel v={voice} /></div>
       ) : (
         <div style={{ padding: '12px 16px 16px', borderTop: '1px solid var(--line-2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {route.page === 'draw' && llm.ready && (
+            <label title={t('Gửi kèm ảnh chụp bản vẽ (kể cả hình dán vào) tới nhà cung cấp AI để trợ lý nhìn được bố cục')} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)' }}>
+              <input type="checkbox" checked={canvasImage} onChange={() => act.setSetting('desk.canvasImage', canvasImage ? '0' : '1')} />
+              {t('Cho trợ lý nhìn ảnh bản vẽ')}
+            </label>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {(route.page === 'draw' ? DRAW_SUGGESTIONS : SUGGESTIONS).map((raw) => t(raw)).map((s) => (
               <button key={s} type="button" onClick={() => send(s)} title={s} style={{ height: 32, padding: '0 10px', border: '1px solid var(--line-3)', borderRadius: 999, background: '#fff', fontSize: 12 }}>

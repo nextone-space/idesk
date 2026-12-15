@@ -1,7 +1,7 @@
 // What the assistant and the canvas exchange: a short description of the drawing, and the changes to make to it.
 // No Excalidraw import here, so the assistant does not load the drawing library (apply.ts does the drawing).
 
-export const OP_KINDS = ['add', 'update', 'delete'] as const;
+export const OP_KINDS = ['add', 'update', 'delete', 'template'] as const;
 export const SHAPE_TYPES = ['rectangle', 'ellipse', 'diamond', 'text', 'arrow', 'line', 'freedraw', 'curve', 'image', 'frame'] as const;
 /** name -> [line colour, fill colour], Excalidraw's own palette. */
 export const COLORS: Record<string, [string, string]> = {
@@ -27,6 +27,9 @@ export interface DrawOp {
   children: string[];
 }
 
+/** Every field of an op, left empty. */
+export const BLANK_OP: Omit<DrawOp, 'op' | 'id'> = { type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '', points: null, src: null, frame: '', children: [] };
+
 const orNull = (type: 'number' | 'string', description: string) => ({ anyOf: [{ type }, { type: 'null' }], description });
 
 /** Every field is required (strict schemas ask for that); "" or null stand for "none / unchanged". */
@@ -39,7 +42,7 @@ export const DRAW_SCHEMA = {
     required: ['op', 'id', 'type', 'x', 'y', 'width', 'height', 'text', 'from', 'to', 'stroke', 'fill', 'points', 'src', 'frame', 'children'],
     properties: {
       op: { type: 'string', enum: [...OP_KINDS] },
-      id: { type: 'string', description: 'update / delete: id of an element on the canvas. add: a new short id, which arrows may refer to.' },
+      id: { type: 'string', description: 'update / delete: id of an element on the canvas. add: a new short id, which arrows may refer to. template: a short prefix; each part of the template is then "<id>.<part>".' },
       type: { type: 'string', enum: ['', ...SHAPE_TYPES], description: 'For add.' },
       x: orNull('number', 'Left edge. null: unchanged.'),
       y: orNull('number', 'Top edge. null: unchanged.'),
@@ -75,6 +78,10 @@ export interface CanvasView {
 /** The open canvas, as the assistant sees it. */
 export interface CanvasPort {
   describe(): CanvasView;
+  /** A picture of the whole drawing (PNG, at most about 1000 px a side); null when it is empty or cannot be made. */
+  snapshot(): Promise<{ mediaType: string; data: string } | null>;
+  /** Write what is on the canvas to storage now (it is saved a moment after each change). */
+  save(): Promise<void>;
   /** How many changes were made and how many could not be; null when that drawing is no longer open. */
   apply(ops: DrawOp[]): Promise<{ done: number; failed: number } | null>;
 }

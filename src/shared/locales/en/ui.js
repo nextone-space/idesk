@@ -1,5 +1,6 @@
 // English for ui/ (shared by the app and the web-admin). Keys: the Vietnamese source text, exactly as written in t()/tx().
 export default {
+  'Trang chủ': 'Home',
   'Lỗi {status}': 'Error {status}',
 
   // brand/Logo.tsx, format.ts

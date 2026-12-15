@@ -21,6 +21,17 @@ export interface Message {
   trace?: unknown;
   /** What the model asked for in this answer: desk actions and drawing ops. */
   ops?: { actions: unknown[]; draw: unknown[]; drawResult?: { done: number; failed: number } | null };
+  /** Deletions the assistant proposed: nothing is removed until the user applies them; applied ones keep a copy for undo. */
+  pending?: Pending;
+}
+export type PendingKind = 'task' | 'note' | 'shortcut';
+export interface Pending {
+  items: { kind: PendingKind; id: string; title: string }[];
+  state: 'open' | 'applied' | 'dismissed' | 'undone';
+  /** Copies of what "apply" removed (and where it stood in its list), so "undo" can put it back. */
+  removed?: { kind: PendingKind; index: number; item: Task | Note | Shortcut }[];
+  /** The task that was in focus when it was removed. */
+  focusTaskId?: string | null;
 }
 export interface Focus { taskId: string | null; total: number; remaining: number; endsAt: number | null; running: boolean; session: number; sound: string | null; quickNote: string }
 export interface Settings {

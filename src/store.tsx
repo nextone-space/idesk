@@ -105,6 +105,8 @@ export interface Actions {
   focus: (action: 'start' | 'pause' | 'resume' | 'toggle' | 'add5' | 'reset' | 'finish' | 'sound' | 'note', arg?: Record<string, unknown>) => Promise<void>;
   chat: (text: string, voiceDur?: string | null) => Promise<void>;
   messageAction: (id: string, kind: string) => Promise<void>;
+  /** Answer a proposed removal: apply (all, or only `ids`), dismiss, undo. */
+  resolveProposal: (id: string, kind: 'apply' | 'dismiss' | 'undo', ids?: string[]) => Promise<void>;
   /** "Phiên mới": the current conversation moves to history, the assistant starts fresh. */
   newChatSession: () => Promise<void>;
 }
@@ -334,6 +336,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
       patch((s) => ({ ...s, messages: s.messages.map((m) => (m.id === id ? { ...m, resolved: true } : m)) }));
       return run(api('POST', `/api/chat/${id}/action`, { kind }));
     },
+    resolveProposal: (id, kind, ids) => run(api('POST', `/api/chat/${id}/action`, { kind, ids }).then(reload)),
     newChatSession: () => run(api('POST', '/api/chat/sessions').then(() => reload())),
   }), [patch, run, toast, announce, reload]);
 
