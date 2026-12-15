@@ -52,7 +52,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .topbar .brand { flex: 0 1 auto; }
 .topbar-right { margin-left: auto; }
 
-.searchbtn { flex: 1 1 200px; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); text-align: left; }
+.searchbtn { flex: 0 1 280px; min-width: 0; max-width: 280px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); text-align: left; }
 .searchbtn:hover { border-color: #C9C6BC; }
 .kbd { font-size: 12px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: #fff; white-space: nowrap; }
 
@@ -331,5 +331,3 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .topbar-end { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 700px) { .topbar-end { gap: 6px; } }
 /* A tight top bar keeps to one row: the Focus switch drops its word (still read by screen readers). */
-@media (max-width: 1050px) { .focus-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-@media (min-width: 1051px) and (max-width: 1200px) { .assistant-docked .focus-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

@@ -20,7 +20,7 @@
     - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
       - /url: "#/settings/modes"
   - switch "Tập trung" [checked]
-  - button "Mở trợ lý": Trợ lý
+  - button "Mở trợ lý"
   - button "Nói với trợ lý"
   - 'button "Hồ sơ: Bạn"'
 - main:

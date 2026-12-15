@@ -19,7 +19,7 @@
     - link "Settings (default mode, assistant, data…)":
       - /url: "#/settings/modes"
   - switch "Focus" [checked]
-  - button "Open the assistant": Assistant
+  - button "Open the assistant"
   - button "Talk to the assistant"
   - 'button "Profile: You"'
 - main:

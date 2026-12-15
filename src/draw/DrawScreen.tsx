@@ -126,7 +126,7 @@ export function DrawScreen() {
           </>
         )}
         <div className="draw-right">
-          <AssistantButtons compact />
+          <AssistantButtons />
           <UserMenu />
         </div>
       </header>

@@ -69,16 +69,14 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
   );
 }
 
-export function FocusSwitch({ compact: compactProp = false }: { compact?: boolean }) {
+/** Always icon + switch, no text, so it looks the same in every mode. */
+export function FocusSwitch() {
   const { state, act } = useDesk();
-  const phone = usePhone();
-  const compact = compactProp || phone;
   const on = focusOn(state);
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={compact ? t('Tập trung') : undefined} onClick={() => act.setSetting('desk.focusOn', on ? '0' : '1')} title={t('Bật/tắt phần Đang tập trung')}
-      className="btn" style={{ padding: compact ? '0 10px' : '0 12px 0 14px', gap: 10 }}>
+    <button type="button" role="switch" aria-checked={on} aria-label={t('Tập trung')} onClick={() => act.setSetting('desk.focusOn', on ? '0' : '1')} title={t('Bật/tắt phần Đang tập trung')}
+      className="btn" style={{ padding: '0 10px', gap: 10 }}>
       <ITarget style={{ color: '#D9801A' }} />
-      {!compact && <span className="focus-label">{t('Tập trung')}</span>}
       <span aria-hidden style={{ position: 'relative', display: 'block', width: 34, height: 20, borderRadius: 999, background: on ? 'var(--amber-ink)' : '#A9A69C', transition: 'background 120ms' }}>
         <span style={{ position: 'absolute', top: 2, left: on ? 16 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.25)', transition: 'left 120ms' }} />
       </span>
@@ -87,10 +85,9 @@ export function FocusSwitch({ compact: compactProp = false }: { compact?: boolea
 }
 
 /** "Trợ lý" + mic buttons. compact = icons only (B, D); floating = round pills with shadow (E). */
-export function AssistantButtons({ compact: compactProp = false, floating = false }: { compact?: boolean; floating?: boolean }) {
+/** Always icon-only, so the buttons look the same in every mode. */
+export function AssistantButtons({ floating = false }: { floating?: boolean }) {
   const { state, assistant, setAssistantOpen, startVoice } = useDesk();
-  const phone = usePhone();
-  const compact = compactProp || phone;
   if (!canAssistant(state)) return null; // the assistant needs a permission
   const open = assistant.open;
   const radius = floating ? 999 : 12;
@@ -98,10 +95,9 @@ export function AssistantButtons({ compact: compactProp = false, floating = fals
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <button type="button" className="hb" onClick={() => setAssistantOpen(!open)} aria-expanded={open} aria-label={open ? t('Ẩn trợ lý') : t('Mở trợ lý')} title={(open ? t('Ẩn trợ lý') : t('Mở trợ lý')) + ' (Alt+A)'} aria-keyshortcuts="Alt+A"
-        style={{ height: 44, minWidth: 44, padding: compact ? 0 : '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius, fontWeight: 600, whiteSpace: 'nowrap',
+        style={{ height: 44, minWidth: 44, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius, fontWeight: 600, whiteSpace: 'nowrap',
           border: `1px solid ${open ? '#C9D5F8' : floating ? '#fff' : 'var(--line)'}`, background: open ? '#E9EEFC' : '#fff', color: open ? 'var(--cobalt-ink)' : 'var(--ink)', boxShadow: shadow }}>
         <IChat />
-        {!compact && <span>{t('Trợ lý')}</span>}
       </button>
       <button type="button" className="hb" onClick={startVoice} aria-label={t('Nói với trợ lý')} title={t('Nói với trợ lý')}
         style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: radius, background: 'var(--ink)', color: '#fff', boxShadow: shadow }}>
@@ -153,9 +149,9 @@ export function TopBar({ mode, compact = false, extra }: { mode: ModeId; compact
       <div className="topbar-right" style={{ flex: '1 1 220px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
         {extra}
         <ModeSwitcher current={mode} />
-        <FocusSwitch compact={compact} />
+        <FocusSwitch />
         <span className="topbar-end">
-          <AssistantButtons compact={compact} />
+          <AssistantButtons />
           <UserMenu />
         </span>
       </div>

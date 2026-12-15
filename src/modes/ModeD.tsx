@@ -82,7 +82,7 @@ function Header() {
         <ModeSwitcher current="D" />
         <FocusSwitch />
         <span className="topbar-end">
-          <AssistantButtons compact />
+          <AssistantButtons />
           <UserMenu />
         </span>
       </div>
