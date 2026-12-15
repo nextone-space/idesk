@@ -1,4 +1,6 @@
 // Page header shared by every mode: brand + date, ⌘K search, mode switcher, "Tập trung" switch, assistant buttons.
+// In every mode: search comes right after the brand, and the right side ends with
+// mode switcher · "Tập trung" · assistant · account (UserMenu), in that order.
 import type { ReactNode } from 'react';
 import { MODES, useDesk, focusOn, canAssistant, modesFor } from '../store';
 import type { ModeId } from '../types';
@@ -102,11 +104,12 @@ export function AssistantButtons({ compact: compactProp = false, floating = fals
   );
 }
 
-export function SearchButton({ style }: { style?: React.CSSProperties }) {
+/** compact = icon only (phones, and D while the focus bar takes the room). */
+export function SearchButton({ style, compact = false }: { style?: React.CSSProperties; compact?: boolean }) {
   const { openSearch, state } = useDesk();
   const phone = usePhone();
   const label = canAssistant(state) ? t('Tìm việc, ghi chú, liên kết, hội thoại…') : t('Tìm việc, ghi chú, liên kết…');
-  if (phone) {
+  if (phone || compact) {
     return (
       <button type="button" className="iconbtn header-icon" onClick={() => openSearch()} aria-label={label} title={label}>
         <ISearch />

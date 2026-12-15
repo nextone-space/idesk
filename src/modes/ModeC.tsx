@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDesk, focusOn, useFocusTask } from '../store';
 import type { DeskState, Message } from '../types';
-import { Brand, ModeSwitcher, FocusSwitch, AssistantButtons } from '../components/TopBar';
+import { Brand, SearchButton, ModeSwitcher, FocusSwitch, AssistantButtons } from '../components/TopBar';
 import { UserMenu } from '../components/UserMenu';
 import { useVoice, VoicePanel } from '../components/Assistant';
 import { Shortcuts } from '../components/Shortcuts';
 import { openNote, openTask } from '../components/TaskDialog';
 import { IChat, ICheck, IClose, IMic } from '../components/icons';
 import { matches as matchText, parseLink, stripLink, space, SHORTCUT_LOOK } from '../shared/links.js';
-import { dueLabel, longDate } from '../shared/dates.js';
+import { dueLabel } from '../shared/dates.js';
 import { parseDueText } from '../local/due';
 import { CFocusCard, CNotesCard, CTasksCard } from './ModeCCards';
 import { t, tx } from '@ui/i18n';
@@ -191,7 +191,7 @@ export function ModeC() {
 
   const typing = query.length > 0 && !voice.listening;
   const idle = !typing && !voice.listening;
-  const timeText = `${longDate(now)} · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const timeText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const lkLook = qLink ? SHORTCUT_LOOK[qLink.type as 'web' | 'folder' | 'app'] : null;
   const linkActions = qLink ? (qLink.type === 'web'
     ? [['attach', t('Gắn vào việc đang làm')], ['note', t('Lưu thành ghi chú')], ['shortcut', t('Lưu vào Lối tắt')]]
@@ -201,9 +201,10 @@ export function ModeC() {
     <div className="shell c-shell">
       <style>{`.c-opt:hover{background:#F4F3EF}
 @media (max-width:900px){.c-cards{grid-template-columns:1fr !important;flex:none !important}.c-cards>section{min-height:220px !important}.c-hint{display:none}}`}</style>
-      <header className="topbar" style={{ padding: '16px 28px', justifyContent: 'space-between' }}>
-        <Brand showDate={false} />
-        <div className="topbar-right" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
+      <header className="topbar">
+        <Brand />
+        <SearchButton />
+        <div className="topbar-right" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
           <span className="c-time" style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{timeText}</span>
           <ModeSwitcher current="C" />
           <FocusSwitch />

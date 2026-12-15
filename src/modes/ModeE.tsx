@@ -525,8 +525,8 @@ function DeskTopBar({ onSearch }: { onSearch: () => void }) {
         <span className="clamp1" style={{ fontSize: 13, color: 'var(--ink-3)', padding: '6px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.6)' }}>{t('Kéo mọi thứ để sắp xếp bàn')}</span>
       </span>
       <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>
-        <div style={{ pointerEvents: 'auto' }}><FocusSwitch /></div>
         <div style={{ pointerEvents: 'auto' }}><ModeSwitcher current="E" /></div>
+        <div style={{ pointerEvents: 'auto' }}><FocusSwitch /></div>
         <div style={{ pointerEvents: 'auto' }}><AssistantButtons floating /></div>
         <div style={{ pointerEvents: 'auto' }}><UserMenu floating /></div>
       </div>

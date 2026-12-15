@@ -1,12 +1,12 @@
 - banner:
   - heading "Bàn làm việc" [level=1]
+  - button "Tìm việc, ghi chú, liên kết, hội thoại…"
   - region "Đang tập trung":
     - text: Lên kế hoạch tuần
     - timer /Còn \d+:\d+/
     - button "Tiếp tục"
     - link "Toàn màn hình":
       - /url: "#/focus"
-  - switch "Tập trung" [checked]
   - navigation "Chế độ bàn làm việc":
     - link "Chế độ 3 cột (mặc định) — Alt+1":
       - /url: "#/A"
@@ -20,10 +20,10 @@
       - /url: "#/E"
     - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
       - /url: "#/settings/modes"
+  - switch "Tập trung" [checked]
   - button "Mở trợ lý"
   - button "Nói với trợ lý"
   - 'button "Hồ sơ: Bạn"'
-  - button "Tìm kiếm (⌘K)"
 - main:
   - paragraph: Nhấn để mở chi tiết. Alt + mũi tên trái/phải để chuyển cột, Alt + mũi tên lên/xuống để đổi thứ tự, hoặc dùng nút ⋯.
   - region "Cần làm":

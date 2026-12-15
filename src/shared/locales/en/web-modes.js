@@ -90,7 +90,6 @@ export default {
   'Cột Đang làm đã đủ {limit} việc. Xong hoặc chuyển bớt một việc trước nhé.':
     'In progress already has {limit} tasks. Finish or move one out first.',
   'Chưa chọn việc — mở ⋯ ở một thẻ để tập trung': 'No task chosen — open ⋯ on a card to focus',
-  'Tìm kiếm (⌘K)': 'Search (⌘K)',
   '↑ Lên trên': '↑ Move up',
   '↓ Xuống dưới': '↓ Move down',
   'Di chuyển / tùy chọn: {title}': 'Move / options: {title}',

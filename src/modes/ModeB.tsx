@@ -178,17 +178,17 @@ export function ModeB() {
       <style>{GRID_CSS}</style>
       <header className="topbar">
         <Brand />
-        <SearchButton style={{ flex: '1 1 240px' }} />
+        <SearchButton />
         <div className="topbar-right" style={{ flex: '0 1 auto', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
-          <FocusSwitch />
-          <ModeSwitcher current="B" />
-          {/* Arranging belongs to this mode's layout: next to the mode switcher, before the app-wide buttons. */}
+          {/* Arranging belongs to this mode's layout: before the app-wide buttons, which keep the same order in every mode. */}
           <button type="button" className="hb hb-wide" onClick={() => { setEditing((e) => !e); setDrag(null); setOver(null); }} aria-pressed={editing}
             style={{ height: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, borderRadius: 12, fontWeight: 600, whiteSpace: 'nowrap',
               border: `1px solid ${editing ? 'var(--cobalt)' : 'var(--line)'}`, background: editing ? 'var(--cobalt)' : '#fff', color: editing ? '#fff' : 'var(--ink)' }}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /></svg>
             <span className="sr-phone">{editing ? t('Xong sắp xếp') : t('Sắp xếp bàn')}</span>
           </button>
+          <ModeSwitcher current="B" />
+          <FocusSwitch />
           <AssistantButtons compact />
           <UserMenu />
         </div>

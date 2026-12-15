@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDesk, focusOn, useFocusClock, useFocusTask } from '../store';
 import type { Task, TaskStatus } from '../types';
-import { Brand, FocusSwitch, ModeSwitcher, AssistantButtons } from '../components/TopBar';
+import { Brand, SearchButton, FocusSwitch, ModeSwitcher, AssistantButtons } from '../components/TopBar';
 import { UserMenu } from '../components/UserMenu';
 import { LinkChip, SpacePill, AdvancedAddButton } from '../components/Tasks';
 import { NoteCard, QuickNote } from '../components/Notes';
 import { Shortcuts } from '../components/Shortcuts';
 import { openTask, openNote } from '../components/TaskDialog';
 import { LabelChips } from '../components/Labels';
-import { IGrip, IPause, IPlay, IPlus, ISearch, ITarget } from '../components/icons';
+import { IGrip, IPause, IPlay, IPlus, ITarget } from '../components/icons';
 import { dueLabel, dueDays } from '../shared/dates.js';
 import { t, tx } from '@ui/i18n';
 
@@ -33,7 +33,7 @@ const CSS = `
 .kd-card:hover .kd-tools, .kd-card:focus-within .kd-tools { opacity: 1; }
 .kd-title { all: unset; cursor: pointer; }
 .kd-title:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 4px; }
-.kd-focusbar { display: flex; align-items: center; gap: 12px; flex: 3 1 280px; min-width: 0; height: 48px; padding: 0 6px 0 16px; border-radius: 14px; background: var(--dark); color: #fff; }
+.kd-focusbar { display: flex; align-items: center; gap: 12px; flex: 3 1 380px; min-width: 0; height: 48px; padding: 0 6px 0 16px; border-radius: 14px; background: var(--dark); color: #fff; }
 @media (max-width: 900px) {
   .kd-board { grid-template-columns: 1fr; flex-basis: 100%; }
   .kd-aside { max-width: none; flex-basis: 100%; min-height: 480px; }
@@ -71,20 +71,18 @@ function FocusBar() {
 }
 
 function Header() {
-  const { state, openSearch } = useDesk();
+  const { state } = useDesk();
+  const focus = focusOn(state);
   return (
     <header className="topbar">
-      <div style={{ flex: '0 0 auto', minWidth: 0, display: 'flex' }}><Brand showDate={false} /></div>
-      {focusOn(state) && <FocusBar />}
-      <div className="topbar-right" style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-        <FocusSwitch />
+      <Brand showDate={!focus} />
+      <SearchButton compact={focus} />
+      {focus && <FocusBar />}
+      <div className="topbar-right" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
         <ModeSwitcher current="D" />
+        <FocusSwitch />
         <AssistantButtons compact />
-          <UserMenu />
-        <button type="button" className="hb" onClick={() => openSearch()} aria-label={t('Tìm kiếm (⌘K)')} title={t('Tìm kiếm (⌘K)')}
-          style={{ width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--line)', borderRadius: 14, background: '#fff', color: 'var(--ink)' }}>
-          <ISearch />
-        </button>
+        <UserMenu />
       </div>
     </header>
   );

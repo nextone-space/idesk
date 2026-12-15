@@ -1,5 +1,6 @@
 - banner:
   - heading "Bàn làm việc" [level=1]
+  - button "Tìm việc, ghi chú, liên kết, hội thoại…"
   - navigation "Chế độ bàn làm việc":
     - link "Chế độ 3 cột (mặc định) — Alt+1":
       - /url: "#/A"

@@ -4,7 +4,6 @@
   - text: /Thứ Hai, \d+\/\d+/
   - button "Tìm mọi thứ"
   - text: Kéo mọi thứ để sắp xếp bàn
-  - switch "Tập trung" [checked]
   - navigation "Chế độ bàn làm việc":
     - link "Chế độ 3 cột (mặc định) — Alt+1":
       - /url: "#/A"
@@ -19,6 +18,7 @@
       - text: ""
     - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":
       - /url: "#/settings/modes"
+  - switch "Tập trung" [checked]
   - button "Mở trợ lý": Trợ lý
   - button "Nói với trợ lý"
   - 'button "Hồ sơ: Bạn"'

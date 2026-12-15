@@ -48,8 +48,11 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .brand { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; }
 .brand h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .brand-date { font-size: 13px; color: var(--muted); white-space: nowrap; }
+/* Every mode's header: search sits right after the brand; the buttons (account last) stay on the right, also on a second line. */
+.topbar .brand { flex: 0 1 auto; }
+.topbar-right { margin-left: auto; }
 
-.searchbtn { flex: 2 1 320px; max-width: 560px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); text-align: left; }
+.searchbtn { flex: 1 1 200px; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); text-align: left; }
 .searchbtn:hover { border-color: #C9C6BC; }
 .kbd { font-size: 12px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: #fff; white-space: nowrap; }
 
@@ -103,6 +106,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 
 .iconbtn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .iconbtn:hover { background: #EFEEE9; color: var(--ink); }
+.header-icon { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 
 .scroll { overflow-y: auto; min-height: 0; }
 .scroll::-webkit-scrollbar { width: 8px; }
@@ -272,7 +276,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
   .topbar .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbar-right { flex: 0 0 auto !important; flex-wrap: nowrap !important; gap: 6px !important; margin-left: 0 !important; }
   .topbar-right .btn, .header-icon { height: 40px; min-width: 40px; }
-  .header-icon { width: 40px; flex: 0 0 40px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .header-icon { width: 40px; flex: 0 0 40px; }
   .c-time { display: none; }
   .topbar .brand h1 { min-width: 0; }
   .topbar .brand > :first-child { flex: 0 0 auto; }
