@@ -15,6 +15,7 @@ import { startWebSpeech, speak, type VoiceSession } from '../voice/recorder';
 const ACTION_LABEL: Record<string, string> = { task: tx('Gắn vào việc đang làm'), note: tx('Lưu thành ghi chú'), shortcut: tx('Lưu vào Lối tắt') };
 // Vietnamese ones are catalog keys (tx), translated where shown; the vscode:// URI stays as is.
 const SUGGESTIONS = [tx('Hôm nay còn việc gì?'), tx('Nhắc mình gọi nhà in 9h mai'), 'vscode://file/Users/ban/code/website'];
+const DRAW_SUGGESTIONS = [tx('Vẽ sơ đồ quy trình đăng nhập'), tx('Nối các hình đang chọn'), tx('Sắp xếp lại cho gọn')];
 
 const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -152,7 +153,7 @@ export function useDocked(): boolean {
 
 /** The drawer itself; rendered once by App, opened from the header buttons of every mode. */
 export function AssistantDrawer() {
-  const { state, act, assistant, setAssistantOpen, go, toast } = useDesk();
+  const { state, act, assistant, setAssistantOpen, go, toast, route } = useDesk();
   const [msg, setMsg] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const lastSignal = useRef(assistant.voiceSignal);
@@ -251,7 +252,7 @@ export function AssistantDrawer() {
       ) : (
         <div style={{ padding: '12px 16px 16px', borderTop: '1px solid var(--line-2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {SUGGESTIONS.map((raw) => t(raw)).map((s) => (
+            {(route.page === 'draw' ? DRAW_SUGGESTIONS : SUGGESTIONS).map((raw) => t(raw)).map((s) => (
               <button key={s} type="button" onClick={() => send(s)} title={s} style={{ height: 32, padding: '0 10px', border: '1px solid var(--line-3)', borderRadius: 999, background: '#fff', fontSize: 12 }}>
                 {s.length > 26 ? s.slice(0, 24) + '…' : s}
               </button>

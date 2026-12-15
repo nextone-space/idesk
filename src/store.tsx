@@ -7,6 +7,7 @@ import type { DeskState, ModeId, Task, Note, Label, Focus, Shortcut, Link, Step 
 export { api, ApiError };
 import { api, ApiError } from './local/api';
 import { subscribe, safeUrl } from './local/db';
+import { getCanvas } from './draw/ops';
 import { t, tx } from '@ui/i18n';
 
 type ModeInfo = { id: ModeId; label: string; name: string; desc: string; fit: string };
@@ -319,7 +320,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
       patch((s) => ({ ...s, messages: [...s.messages, tmp] }));
       setAssistant((a) => ({ ...a, pending: true }));
       try {
-        const r = await api<{ llm?: { error?: string | null } }>('POST', '/api/chat', { text, voiceDur });
+        const r = await api<{ llm?: { error?: string | null } }>('POST', '/api/chat', { text, voiceDur, canvas: getCanvas() });
         if (r.llm?.error) console.warn('Trợ lý dùng luật dự phòng:', r.llm.error);
         await reload();
       } catch (e) {

@@ -15,4 +15,11 @@ export default {
   'Đã lưu': 'Saved',
   'Đang lưu…': 'Saving…',
   'Trình duyệt không cho lưu bản vẽ (IndexedDB).': 'The browser does not allow saving drawings (IndexedDB).',
+  // Drawing with the assistant
+  'Vẽ sơ đồ quy trình đăng nhập': 'Draw a sign-in flow chart',
+  'Nối các hình đang chọn': 'Connect the selected shapes',
+  'Sắp xếp lại cho gọn': 'Tidy up the layout',
+  'Để mình cùng vẽ, hãy thêm API key ở Cài đặt › Mô hình AI.': 'To draw together, add an API key in Settings › AI model.',
+  '(Bạn đã rời bản vẽ đó nên mình chưa vẽ gì.)': '(You left that drawing, so I did not draw anything.)',
+  'Đã sửa bản vẽ: {n} thay đổi · chưa ưng thì bấm Hoàn tác trên bảng vẽ.': { one: 'Changed the drawing: {n} change · use Undo on the canvas if you do not like it.', other: 'Changed the drawing: {n} changes · use Undo on the canvas if you do not like them.' },
 };

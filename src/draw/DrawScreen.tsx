@@ -1,6 +1,8 @@
 // #/draw — Bảng vẽ: an Excalidraw canvas over drawings kept in this browser (storage.ts), saved as you draw.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Excalidraw, MainMenu, CaptureUpdateAction, restoreElements } from '@excalidraw/excalidraw';
+import { applyOps, describeElements } from './apply';
+import { setCanvas, type DrawOp } from './ops';
 import type { ExcalidrawImperativeAPI, AppState, BinaryFiles } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
 import './draw.css';
@@ -221,6 +223,44 @@ function Canvas({ drawing, langCode }: { drawing: Drawing; langCode: string }) {
       api.updateScene({ elements: restoreElements(mergeElements(mine, d.elements) as never, null), captureUpdate: CaptureUpdateAction.NEVER });
     }).catch((err: Error) => toast(err.message));
   }), [api, drawing.id, toast]);
+
+  // The assistant reads and changes the drawing through this.
+  const name = useRef(drawing.name);
+  name.current = drawing.name;
+  useEffect(() => {
+    if (!api) return;
+    let open = true;
+    const visible = () => {
+      const s = api.getAppState();
+      // The floating assistant panel covers the right side of the canvas (docked, it sits beside it).
+      const panel = document.querySelector('.assistant-drawer:not(.docked)')?.getBoundingClientRect();
+      const clear = panel ? panel.left - s.offsetLeft : s.width;
+      const width = clear > 300 ? Math.min(clear, s.width) : s.width;
+      return { x: Math.round(-s.scrollX), y: Math.round(-s.scrollY), width: Math.round(width / s.zoom.value), height: Math.round(s.height / s.zoom.value) };
+    };
+    const off = setCanvas({
+      describe: () => ({
+        name: name.current,
+        visible: visible(),
+        selected: Object.keys(api.getAppState().selectedElementIds),
+        ...describeElements(api.getSceneElements()),
+      }),
+      apply: async (ops: DrawOp[]) => {
+        // Text is measured while the changes are built, so its font has to be there.
+        await document.fonts.load('20px Excalifont', ops.map((o) => o.text ?? '').join(' ') || 'a').catch(() => {});
+        if (!open) return null;
+        const r = applyOps(api.getSceneElementsIncludingDeleted(), ops);
+        if (!r.changed.size) return r;
+        api.updateScene({ elements: restoreElements(r.elements as never, null), captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+        // Bring the changes into view only when some of them are off screen.
+        const v = visible();
+        const made = api.getSceneElements().filter((e) => r.changed.has(e.id));
+        if (made.some((e) => e.x < v.x || e.y < v.y || e.x + e.width > v.x + v.width || e.y + e.height > v.y + v.height)) api.scrollToContent(api.getSceneElements(), { fitToContent: true });
+        return r;
+      },
+    });
+    return () => { open = false; off(); };
+  }, [api]);
 
   return (
     <>

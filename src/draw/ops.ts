@@ -1,0 +1,73 @@
+// What the assistant and the canvas exchange: a short description of the drawing, and the changes to make to it.
+// No Excalidraw import here, so the assistant does not load the drawing library (apply.ts does the drawing).
+
+export const OP_KINDS = ['add', 'update', 'delete'] as const;
+export const SHAPE_TYPES = ['rectangle', 'ellipse', 'diamond', 'text', 'arrow', 'line'] as const;
+/** name -> [line colour, fill colour], Excalidraw's own palette. */
+export const COLORS: Record<string, [string, string]> = {
+  black: ['#1e1e1e', '#e9ecef'], gray: ['#868e96', '#e9ecef'], red: ['#e03131', '#ffc9c9'], orange: ['#f08c00', '#ffd8a8'],
+  yellow: ['#f5a211', '#ffec99'], green: ['#2f9e44', '#b2f2bb'], blue: ['#1971c2', '#a5d8ff'], violet: ['#6741d9', '#d0bfff'],
+};
+
+export interface DrawOp {
+  op: (typeof OP_KINDS)[number];
+  id: string;
+  type: '' | (typeof SHAPE_TYPES)[number];
+  x: number | null; y: number | null; width: number | null; height: number | null;
+  text: string | null;
+  from: string; to: string;
+  stroke: string; fill: string;
+}
+
+const orNull = (type: 'number' | 'string', description: string) => ({ anyOf: [{ type }, { type: 'null' }], description });
+
+/** Every field is required (strict schemas ask for that); "" or null stand for "none / unchanged". */
+export const DRAW_SCHEMA = {
+  type: 'array',
+  description: 'Changes to the drawing, [] for none.',
+  items: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['op', 'id', 'type', 'x', 'y', 'width', 'height', 'text', 'from', 'to', 'stroke', 'fill'],
+    properties: {
+      op: { type: 'string', enum: [...OP_KINDS] },
+      id: { type: 'string', description: 'update / delete: id of an element on the canvas. add: a new short id, which arrows may refer to.' },
+      type: { type: 'string', enum: ['', ...SHAPE_TYPES], description: 'For add.' },
+      x: orNull('number', 'Left edge. null: unchanged.'),
+      y: orNull('number', 'Top edge. null: unchanged.'),
+      width: orNull('number', 'null: unchanged / default. For a line or unconnected arrow: horizontal reach, may be negative.'),
+      height: orNull('number', 'null: unchanged / default. For a line or unconnected arrow: vertical reach, may be negative.'),
+      text: orNull('string', 'Text of a text element, or label inside a shape / on an arrow. null: unchanged, "": remove.'),
+      from: { type: 'string', description: 'Arrow: id of the shape it starts at, else "".' },
+      to: { type: 'string', description: 'Arrow: id of the shape it points at, else "".' },
+      stroke: { type: 'string', enum: ['', ...Object.keys(COLORS)] },
+      fill: { type: 'string', enum: ['', 'none', ...Object.keys(COLORS)] },
+    },
+  },
+};
+
+export interface CanvasItem { id: string; type: string; x: number; y: number; width: number; height: number; text?: string; from?: string; to?: string; stroke?: string; fill?: string }
+export interface CanvasView {
+  name: string;
+  /** The part of the canvas on screen, in canvas coordinates. */
+  visible: { x: number; y: number; width: number; height: number };
+  selected: string[];
+  elements: CanvasItem[];
+  /** Elements left out of the description because the drawing is very large. */
+  omitted: number;
+}
+
+/** The open canvas, as the assistant sees it. */
+export interface CanvasPort {
+  describe(): CanvasView;
+  /** How many changes were made and how many could not be; null when that drawing is no longer open. */
+  apply(ops: DrawOp[]): Promise<{ done: number; failed: number } | null>;
+}
+
+let port: CanvasPort | null = null;
+export const getCanvas = () => port;
+/** Called by the open canvas; returns the cleanup. */
+export function setCanvas(p: CanvasPort) {
+  port = p;
+  return () => { if (port === p) port = null; };
+}

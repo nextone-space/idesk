@@ -8,7 +8,7 @@ export default {
   'Xoá toàn bộ dữ liệu': 'Delete all data',
   'Xoá việc, ghi chú, nhãn, lối tắt, bản vẽ, hội thoại và cài đặt trong trình duyệt này. API key được giữ (xoá ở Cài đặt › Mô hình AI).': 'Delete tasks, notes, labels, shortcuts, drawings, chats and settings in this browser. The API key is kept (remove it in Settings › AI model).',
   'Xoá dữ liệu': 'Delete data',
-  'Câu hỏi cùng danh sách việc, ghi chú và lối tắt được gửi tới nhà cung cấp này; chi phí tính vào tài khoản của bạn ở đó.': 'Your question, with your tasks, notes and shortcuts, is sent to this provider; usage is billed to your account there.',
+  'Câu hỏi cùng danh sách việc, ghi chú và lối tắt được gửi tới nhà cung cấp này (ở Bảng vẽ: cả hình và chữ trên bản vẽ đang mở); chi phí tính vào tài khoản của bạn ở đó.': 'Your question and your tasks, notes and shortcuts are sent to this provider (on the drawing board: also the shapes and text of the open drawing); you pay for it on your account there.',
   'Chưa có key thì trợ lý chỉ hiểu vài lệnh đơn giản. Nhập API key bên dưới để dùng mô hình AI.': 'Without a key the assistant only understands a few simple commands. Enter an API key below to use an AI model.',
   'Dùng tài khoản của chính bạn ở Anthropic, OpenAI hoặc Google. Key lưu trong localStorage của trình duyệt này (không mã hoá): đừng nhập trên máy dùng chung. Key không nằm trong file xuất JSON.': 'Use your own Anthropic, OpenAI or Google account. The key is stored in this browser’s localStorage (not encrypted): don’t enter it on a shared computer. It is not part of the JSON export.',
   'Không mở được bàn làm việc': 'Could not open your desk',

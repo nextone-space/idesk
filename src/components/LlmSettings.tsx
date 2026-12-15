@@ -65,7 +65,7 @@ function SourceCard({ ai }: { ai: MyAi }) {
         {ok && <ICheck size={14} sw={2.4} />}{ok ? t('API key của bạn · {name}', { name: s.label ?? '' }) + (s.model ? ' · ' + s.model : '') : t('Chưa có mô hình AI')}
       </span>
       <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>
-        {ok ? t('Câu hỏi cùng danh sách việc, ghi chú và lối tắt được gửi tới nhà cung cấp này; chi phí tính vào tài khoản của bạn ở đó.') : t('Chưa có key thì trợ lý chỉ hiểu vài lệnh đơn giản. Nhập API key bên dưới để dùng mô hình AI.')}
+        {ok ? t('Câu hỏi cùng danh sách việc, ghi chú và lối tắt được gửi tới nhà cung cấp này (ở Bảng vẽ: cả hình và chữ trên bản vẽ đang mở); chi phí tính vào tài khoản của bạn ở đó.') : t('Chưa có key thì trợ lý chỉ hiểu vài lệnh đơn giản. Nhập API key bên dưới để dùng mô hình AI.')}
       </span>
     </section>
   );
