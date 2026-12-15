@@ -214,6 +214,7 @@ export default {
   // Top bar
   'Chế độ bàn làm việc': 'Desk mode',
   'Chế độ {mode} — Alt+{n}': '{mode} mode — Alt+{n}',
+  'Chế độ {mode}': '{mode} mode',
   'Chế độ {mode} (mặc định) — Alt+{n}': '{mode} mode (default) — Alt+{n}',
   'Cài đặt (chế độ mặc định, tài khoản, trợ lý…)': 'Settings (default mode, account, assistant…)',
   'Cài đặt: chế độ mặc định, tài khoản, trợ lý, yêu cầu tính năng…': 'Settings: default mode, account, assistant, feature requests…',

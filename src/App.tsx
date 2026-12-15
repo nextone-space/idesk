@@ -8,6 +8,7 @@ import { ShortcutsDialog } from './components/ShortcutsHelp';
 import { LoadError } from './components/LoadError';
 import { typingIn, inCanvas } from './shortcuts';
 import { t } from '@ui/i18n';
+import { usePhone } from './usePhone';
 
 // Code splitting: each mode, the Focus screen and Settings are their own chunks, loaded when first opened.
 const ModeA = lazy(() => import('./modes/ModeA').then((m) => ({ default: m.ModeA })));
@@ -22,6 +23,10 @@ const SettingsScreen = lazy(() => import('./components/SettingsScreen').then((m)
 export function App() {
   const { state, error, route, go, mode, openSearch, search, closeSearch, toastText, announced, assistant, setAssistantOpen, act, toast, shortcutsOpen, setShortcutsOpen } = useDesk();
 
+  const phone = usePhone();
+  // Phones show a single mode (the default one, if it is available); the others are hidden and not reachable.
+  const phoneMode = (() => { const d = MODES.find((m) => m.id === (state?.settings['desk.defaultMode'] || 'A')); return d && modesFor(state).includes(d) ? d.id : 'A'; })();
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!state) return;
@@ -33,7 +38,7 @@ export function App() {
       if ((mod || e.altKey) && !e.shiftKey && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
         const m = MODES[Number(e.key) - 1];
-        if (modesFor(state).includes(m)) go(m.id);
+        if (!phone && modesFor(state).includes(m)) go(m.id);
         return;
       }
       // Alt+A: open / hide the assistant (from Cài đặt: back to the desk first). Alt+N: a new assistant session.
@@ -55,10 +60,10 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, mode, route.page, openSearch, closeSearch, search.open, assistant.open, assistant.pending, setAssistantOpen, act, toast, state, shortcutsOpen, setShortcutsOpen]);
+  }, [go, mode, route.page, openSearch, closeSearch, search.open, assistant.open, assistant.pending, setAssistantOpen, act, toast, state, shortcutsOpen, setShortcutsOpen, phone]);
 
   // A title per page (WCAG 2.4.2): what is open, then the app. Settings and Focus set their own.
-  const titleMode = route.page === 'mode' ? route.mode : mode;
+  const titleMode = phone ? phoneMode : route.page === 'mode' ? route.mode : mode;
   useEffect(() => {
     if (route.page === 'mode') document.title = `${t(MODES.find((m) => m.id === titleMode)?.name || '')} — ${t('Bàn làm việc')}`;
   }, [route.page, titleMode]);
@@ -70,7 +75,7 @@ export function App() {
   else if (route.page === 'draw') page = <DrawScreen />;
   else if (route.page === 'settings') page = <SettingsScreen />;
   else {
-    const m = route.page === 'mode' ? route.mode : mode;
+    const m = phone ? phoneMode : route.page === 'mode' ? route.mode : mode;
     // Mode C is the assistant: without the permission it opens Mode A instead.
     page = { A: <ModeA />, B: <ModeB />, C: canAssistant(state) ? <ModeC /> : <ModeA />, D: <ModeD />, E: <ModeE /> }[m];
   }

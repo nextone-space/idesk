@@ -2,16 +2,8 @@
   - heading "Bàn làm việc" [level=1]
   - button "Tìm việc, ghi chú, liên kết, hội thoại…"
   - navigation "Chế độ bàn làm việc":
-    - link "Chế độ 3 cột (mặc định) — Alt+1":
+    - link "Chế độ 3 cột":
       - /url: "#/A"
-    - link "Chế độ Widget — Alt+2":
-      - /url: "#/B"
-    - link "Chế độ Trợ lý — Alt+3":
-      - /url: "#/C"
-    - link "Chế độ Kanban — Alt+4":
-      - /url: "#/D"
-    - link "Chế độ Bàn tự do — Alt+5":
-      - /url: "#/E"
     - link "Bảng vẽ":
       - /url: "#/draw"
     - link "Cài đặt (chế độ mặc định, trợ lý, dữ liệu…)":

@@ -19,17 +19,16 @@ export function ModeSwitcher({ current }: { current: ModeId }) {
     // Phones: a tab bar fixed at the bottom of the screen (icon + name of every mode, then Settings).
     return (
       <nav aria-label={t('Chế độ bàn làm việc')} className="mode-tabbar">
-        {modesFor(state).map((m) => {
-          const i = MODES.indexOf(m);
-          const on = m.id === current;
-          const aria = m.id === def ? t('Chế độ {mode} (mặc định) — Alt+{n}', { mode: m.label, n: i + 1 }) : t('Chế độ {mode} — Alt+{n}', { mode: m.label, n: i + 1 });
+        {(() => {
+          // Phones show one mode only: the default one (see App.tsx); the tab bar is just home · drawing · settings.
+          const m = modesFor(state).find((x) => x.id === def) || MODES[0];
           return (
-            <a key={m.id} href={'#/' + m.id} onClick={(e) => { e.preventDefault(); go(m.id); }} aria-label={aria} aria-current={on ? 'page' : undefined}>
+            <a href={'#/' + m.id} onClick={(e) => { e.preventDefault(); go(m.id); }} aria-label={t('Chế độ {mode}', { mode: m.label })} aria-current={current === m.id ? 'page' : undefined}>
               <ModeIcon mode={m.id} />
               <span aria-hidden className="clamp1">{m.label}</span>
             </a>
           );
-        })}
+        })()}
         <a href="#/draw" onClick={(e) => { e.preventDefault(); go({ page: 'draw' }); }} aria-label={t('Bảng vẽ')}>
           <ICanvas />
           <span aria-hidden className="clamp1">{t('Vẽ')}</span>
