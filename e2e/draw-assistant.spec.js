@@ -3,7 +3,7 @@
 import { test, expect, open, dockAssistant } from './support/desk.js';
 import { openDraw, shapes, seedSketch } from './support/drawing.js';
 
-const op = (o) => ({ type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '', ...o });
+const op = (o) => ({ type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '', points: null, src: null, frame: '', children: [], ...o });
 
 /** An API key in this browser, and a model that gives `replies` in turn. Returns the requests it gets. */
 async function model(page, replies, { wait } = {}) {
@@ -146,4 +146,27 @@ test('without a key the assistant says it needs one to draw', async ({ page }) =
   await page.getByRole('button', { name: 'Mở trợ lý' }).click();
   await page.getByTitle('Vẽ sơ đồ quy trình đăng nhập').click();
   await expect(log(page)).toContainText('Để mình cùng vẽ, hãy thêm API key');
+});
+
+test('the assistant draws strokes, curves, an image and a frame', async ({ page }) => {
+  const svg = '<svg viewBox="0 0 100 50"><circle cx="25" cy="25" r="20" fill="red"/></svg>';
+  const stroke = Array.from({ length: 20 }, (_, i) => ({ x: 300 + i * 10, y: 300 + Math.sin(i / 3) * 30 }));
+  await model(page, [{ draw: [
+    op({ op: 'add', id: 'pencil', type: 'freedraw', points: stroke, stroke: 'red' }),
+    op({ op: 'add', id: 'wave', type: 'curve', points: [{ x: 300, y: 400 }, { x: 380, y: 350 }, { x: 460, y: 420 }] }),
+    op({ op: 'add', id: 'pic', type: 'image', x: 600, y: 300, width: 200, src: svg }),
+    op({ op: 'add', id: 'box', type: 'rectangle', x: 300, y: 500, text: 'Trong khung' }),
+    op({ op: 'add', id: 'fr', type: 'frame', text: 'Nhóm', children: ['pencil', 'wave', 'pic', 'box'] }),
+  ] }]);
+  await openDraw(page);
+  await dockAssistant(page);
+  await ask(page, 'Vẽ thử');
+  await expect(log(page)).toContainText('Đã sửa bản vẽ: 5 thay đổi');
+  await expect.poll(() => shapes(page)).toHaveLength(6);
+  const all = await byId(page);
+  expect(all.pencil).toMatchObject({ type: 'freedraw', frameId: 'fr' });
+  expect(all.wave).toMatchObject({ type: 'line', frameId: 'fr', roundness: { type: 2 } });
+  expect(all.pic).toMatchObject({ type: 'image', height: 100, frameId: 'fr' });
+  expect(all.fr).toMatchObject({ type: 'frame', name: 'Nhóm' });
+  expect(all.fr.width).toBeGreaterThan(500);
 });

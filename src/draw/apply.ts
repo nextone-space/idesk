@@ -27,7 +27,7 @@ export function describeElements(all: readonly unknown[]): Pick<CanvasView, 'ele
   const live = (all as El[]).filter((e) => !e.isDeleted);
   const labels = new Map(live.filter((e) => e.type === 'text' && e.containerId).map((e) => [e.containerId!, e.originalText ?? e.text ?? '']));
   const items = live.filter((e) => !(e.type === 'text' && e.containerId)).map((e): CanvasItem => {
-    const text = e.type === 'text' ? e.originalText ?? e.text : labels.get(e.id);
+    const text = e.type === 'text' ? e.originalText ?? e.text : e.type === 'frame' ? (e.name as string | null) ?? undefined : labels.get(e.id);
     const stroke = colorName(e.strokeColor, 0);
     const fill = colorName(e.backgroundColor, 1);
     return {
@@ -37,6 +37,7 @@ export function describeElements(all: readonly unknown[]): Pick<CanvasView, 'ele
       ...(e.endBinding ? { to: e.endBinding.elementId } : {}),
       ...(stroke && stroke !== 'black' ? { stroke } : {}),
       ...(fill ? { fill } : {}),
+      ...(e.frameId ? { frame: e.frameId as string } : {}),
     };
   });
   // The newest are the ones most likely talked about.
@@ -58,11 +59,39 @@ function edge(s: El, tx: number, ty: number): [number, number] {
 type Skeleton = Parameters<typeof convertToExcalidrawElements>[0];
 const convert = (skeleton: unknown) => convertToExcalidrawElements([skeleton] as Skeleton, { regenerateIds: false }) as unknown as El[];
 
-const BLANK: Omit<DrawOp, 'op' | 'id'> = { type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '' };
+const BLANK: Omit<DrawOp, 'op' | 'id'> = { type: '', x: null, y: null, width: null, height: null, text: null, from: '', to: '', stroke: '', fill: '', points: null, src: null, frame: '', children: [] };
 /** The hand-drawn wobble follows from the id: the same answer draws the same picture. */
 const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7);
 const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-20000, Math.min(20000, v)) : def);
 const size = (v: unknown, def: number) => Math.max(10, Math.abs(num(v, def)));
+
+const MAX_POINTS = 600;
+/** A usable path from what the assistant sent, or null. */
+function cleanPoints(v: unknown) {
+  if (!Array.isArray(v)) return null;
+  const pts = v.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)).slice(0, MAX_POINTS).map((p) => ({ x: num(p.x, 0), y: num(p.y, 0) }));
+  return pts.length >= 2 ? pts : null;
+}
+/** Excalidraw's way of holding a path: the first point is the origin, the others are relative to it. */
+function pathGeo(pts: { x: number; y: number }[]) {
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  return {
+    x: pts[0]!.x, y: pts[0]!.y, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys),
+    points: pts.map((p) => [p.x - pts[0]!.x, p.y - pts[0]!.y] as [number, number]),
+  };
+}
+const MAX_IMAGE = 400_000;
+/** An image the canvas can hold: SVG markup or a data URL, with its shape if known. */
+function toImage(src: string | null) {
+  let s = (src ?? '').trim();
+  if (!s || s.length > MAX_IMAGE) return null;
+  if (/^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(s)) return { mimeType: s.slice(5, s.indexOf(';')), dataURL: s, ratio: 0 };
+  if (!/^(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(s)) return null;
+  if (!/<svg[^>]*\sxmlns=/i.test(s)) s = s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const vb = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
+  const ratio = vb && +vb[1]! > 0 && +vb[2]! > 0 ? +vb[2]! / +vb[1]! : 0;
+  return { mimeType: 'image/svg+xml', dataURL: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(s))), ratio };
+}
 const style = (op: DrawOp) => ({
   ...(COLORS[op.stroke] ? { strokeColor: COLORS[op.stroke]![0] } : {}),
   ...(COLORS[op.fill] ? { backgroundColor: COLORS[op.fill]![1], fillStyle: 'solid' } : op.fill === 'none' ? { backgroundColor: 'transparent' } : {}),
@@ -73,6 +102,7 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
   const els = new Map((before as El[]).map((e) => [e.id, e]));
   const changed = new Set<string>();
   const renamed = new Map<string, string>();
+  const files: { id: string; mimeType: string; dataURL: string; created: number }[] = [];
   const live = (id: string | undefined | null) => {
     const e = id ? els.get(renamed.get(id) ?? id) : undefined;
     return e && !e.isDeleted ? e : null;
@@ -145,10 +175,66 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
     if (s) touch(s, { boundElements: (s.boundElements ?? []).filter((b) => b.id !== arrowId) });
   }
 
+  /** An element built by hand, for the kinds convertToExcalidrawElements does not make; restoreElements fills in the rest. */
+  const raw = (type: string, id: string, x: number, y: number, width: number, height: number, extra: Partial<El> = {}): El => ({
+    id, type, x, y, width, height, version: 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now(), index: null, isDeleted: false,
+    strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 1, opacity: 100,
+    angle: 0, groupIds: [], frameId: null, boundElements: null, roundness: null, link: null, locked: false, ...extra,
+  });
+  const frameOf = (id: string | undefined | null) => { const f = live(id); return f?.type === 'frame' ? f : null; };
+  /** Put elements into a frame, and the frame around them when it has no size of its own. */
+  function adopt(frame: El, ids: string[]) {
+    for (const id of ids) {
+      const k = live(id);
+      if (k && k.id !== frame.id && k.type !== 'frame' && !(k.type === 'text' && k.containerId)) touch(k, { frameId: frame.id });
+    }
+  }
+  const framed = (frame: El) => [...els.values()].filter((e) => !e.isDeleted && e.frameId === frame.id);
+
   function add(op: DrawOp) {
     if (!(SHAPE_TYPES as readonly string[]).includes(op.type)) return false;
     const x = num(op.x, 0), y = num(op.y, 0);
     const text = (op.text ?? '').slice(0, 2000);
+    const pts = cleanPoints(op.points);
+    if (op.type === 'freedraw' || op.type === 'curve' || (op.type === 'line' && pts)) {
+      if (!pts) return false;
+      const { points, ...g } = pathGeo(pts);
+      const id = unused(op.id);
+      insert(raw(op.type === 'freedraw' ? 'freedraw' : 'line', id, g.x, g.y, g.width, g.height, {
+        points,
+        ...(op.type === 'freedraw' ? { pressures: [], simulatePressure: true, lastCommittedPoint: null }
+          : { lastCommittedPoint: null, startBinding: null, endBinding: null, startArrowhead: null, endArrowhead: null, polygon: false, ...(op.type === 'curve' ? { roundness: { type: 2 } } : {}) }),
+        ...style(op),
+      }));
+      const f = frameOf(op.frame);
+      if (f) adopt(f, [id]);
+      return true;
+    }
+    if (op.type === 'image') {
+      const img = toImage(op.src);
+      if (!img) return false;
+      const w = size(op.width, 200);
+      const h = op.height !== null ? size(op.height, 200) : img.ratio ? Math.max(10, Math.round(w * img.ratio)) : w;
+      const fileId = 'img-' + Math.random().toString(36).slice(2, 12);
+      files.push({ id: fileId, mimeType: img.mimeType, dataURL: img.dataURL, created: Date.now() });
+      const id = unused(op.id);
+      insert(raw('image', id, x, y, w, h, { fileId, status: 'saved', scale: [1, 1], crop: null }));
+      const f = frameOf(op.frame);
+      if (f) adopt(f, [id]);
+      return true;
+    }
+    if (op.type === 'frame') {
+      const kids = op.children.map((c) => live(c)).filter((e): e is El => !!e && e.type !== 'frame');
+      const pad = 24;
+      const fit = kids.length && (op.width === null || op.height === null);
+      const x0 = fit ? Math.min(...kids.map((k) => k.x)) - pad : x, y0 = fit ? Math.min(...kids.map((k) => k.y)) - pad : y;
+      const w = fit ? Math.max(...kids.map((k) => k.x + k.width)) + pad - x0 : size(op.width, 400);
+      const h = fit ? Math.max(...kids.map((k) => k.y + k.height)) + pad - y0 : size(op.height, 300);
+      const id = unused(op.id);
+      insert(raw('frame', id, op.x !== null && fit ? x : x0, op.y !== null && fit ? y : y0, w, h, { name: text || null }));
+      adopt(els.get(id)!, op.children);
+      return true;
+    }
     if (op.type === 'text') {
       if (!text) return false;
       for (const e of convert({ type: 'text', id: unused(op.id), x, y, text, fontSize: 20, ...style({ ...op, fill: '' }) })) insert(e);
@@ -168,6 +254,8 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
       for (const e of convert({ type: op.type, id, x, y, width: size(op.width, 180), height: size(op.height, 90), ...style(op) })) insert(e);
     }
     if (text) relabel(els.get(id)!, text);
+    const f = frameOf(op.frame);
+    if (f) adopt(f, [id]);
     return true;
   }
 
@@ -200,12 +288,22 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
       hang(el.id, from);
       hang(el.id, to);
     } else if (el.type === 'line' || el.type === 'freedraw') {
-      touch(el, { x, y, ...style(op) });
+      const pts = cleanPoints(op.points);
+      touch(el, { ...(pts ? pathGeo(pts) : { x, y }), ...style(op) });
+    } else if (el.type === 'frame') {
+      const width = op.width === null ? el.width : size(op.width, el.width);
+      const height = op.height === null ? el.height : size(op.height, el.height);
+      const dx = x - el.x, dy = y - el.y;
+      if (dx || dy) for (const k of framed(el)) touch(k, { x: k.x + dx, y: k.y + dy });
+      touch(el, { x, y, width, height, ...(op.text !== null ? { name: op.text || null } : {}), ...style(op) });
+      adopt(el, op.children);
     } else {
       const width = op.width === null ? el.width : size(op.width, el.width);
       const height = op.height === null ? el.height : size(op.height, el.height);
       touch(el, { x, y, width, height, ...style(op) });
     }
+    const f = frameOf(op.frame);
+    if (f && el.type !== 'frame') adopt(f, [el.id]);
     const next = els.get(el.id)!;
     if (CONTAINERS.includes(next.type) || next.type === 'arrow') relabel(next, text);
     for (const b of els.get(el.id)!.boundElements ?? []) {
@@ -229,6 +327,7 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
         ...(arrow.endBinding?.elementId === el.id ? { endBinding: null } : {}),
       });
     }
+    if (el.type === 'frame') for (const k of framed(el)) touch(k, { frameId: null });
     if (el.containerId) { const c = live(el.containerId); if (c) touch(c, { boundElements: (c.boundElements ?? []).filter((b) => b.id !== el.id) }); }
     touch(els.get(el.id)!, { isDeleted: true });
     return true;
@@ -237,12 +336,18 @@ export function applyOps(before: readonly unknown[], ops: DrawOp[]) {
   // Not every provider holds the model to the schema: a field left out means none.
   const list = ops.slice(0, MAX_OPS).map((o) => ({ ...BLANK, ...o }));
   // Shapes first, so that arrows find the ones named in the same answer; deletions last.
-  const order = (o: DrawOp) => (o.op === 'add' ? (o.type === 'arrow' ? 2 : 0) : o.op === 'update' ? 1 : 3);
+  const order = (o: DrawOp) => (o.op === 'add' ? (o.type === 'arrow' ? 2 : o.type === 'frame' ? 3 : 0) : o.op === 'update' ? (els.get(o.id)?.type === 'frame' ? 3 : 1) : 4);
   let done = 0;
   for (const op of [...list].sort((a, b) => order(a) - order(b))) {
     let ok = false;
     try { ok = op.op === 'add' ? add(op) : op.op === 'update' ? update(op) : op.op === 'delete' ? remove(op) : false; } catch (e) { console.warn(e); }
     if (ok) done++;
   }
-  return { elements: [...els.values()], changed, done, failed: ops.length - done };
+  // A label goes wherever its shape goes.
+  for (const e of [...els.values()]) {
+    if (e.isDeleted || e.type !== 'text' || !e.containerId) continue;
+    const c = els.get(e.containerId);
+    if (c && (c.frameId ?? null) !== (e.frameId ?? null)) touch(e, { frameId: c.frameId ?? null });
+  }
+  return { elements: [...els.values()], changed, files, done, failed: ops.length - done };
 }

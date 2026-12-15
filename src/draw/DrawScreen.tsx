@@ -251,6 +251,7 @@ function Canvas({ drawing, langCode }: { drawing: Drawing; langCode: string }) {
         if (!open) return null;
         const r = applyOps(api.getSceneElementsIncludingDeleted(), ops);
         if (!r.changed.size) return r;
+        if (r.files.length) api.addFiles(r.files as never);
         api.updateScene({ elements: restoreElements(r.elements as never, null), captureUpdate: CaptureUpdateAction.IMMEDIATELY });
         // Bring the changes into view only when some of them are off screen.
         const v = visible();
